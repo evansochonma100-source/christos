@@ -1,0 +1,2093 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Christos — Hourly 15-minute Prayer & Bible Study reminder app with guided scripture reading, ACTS prayer pacing, gentle chimes, and prayer journal." />
+  <title>Christos — Hourly Prayer &amp; Bible Study</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <meta name="theme-color" content="#c9a55c" />
+  <style>
+    :root {
+      --background: #f8f6f1;
+      --content: #f8f6f1;
+      --card: #ffffff;
+      --card-border: #e5dfd3;
+      --border: #d9d0c0;
+      --foreground: #1f1c17;
+      --muted-foreground: #665f52;
+      --placeholder: #8e8575;
+      --primary: #8f6b24;
+      --primary-foreground: #ffffff;
+      --secondary: #f0ece2;
+      --secondary-foreground: #2e2921;
+      --accent: #3d6373;
+      --link: #8f6b24;
+      --success: #2f7a4d;
+      --warning: #a36714;
+      --error: #b23a3a;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --background: #121316;
+        --content: #121316;
+        --card: #191b20;
+        --card-border: #282b33;
+        --border: #323640;
+        --foreground: #f2ede4;
+        --muted-foreground: #a49e93;
+        --placeholder: #736d64;
+        --primary: #c9a55c;
+        --primary-foreground: #14120d;
+        --secondary: #22252d;
+        --secondary-foreground: #ebe5da;
+        --accent: #6ea0b5;
+        --link: #d4b472;
+        --success: #5fb882;
+        --warning: #dfa045;
+        --error: #e06c6c;
+      }
+    }
+  </style>
+  <style>
+    * { box-sizing: border-box; }
+    .font-serif-display {
+      font-family: ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
+    }
+    .soft-tint-primary {
+      background-color: color-mix(in srgb, var(--primary) 12%, transparent);
+    }
+    .soft-tint-success {
+      background-color: color-mix(in srgb, var(--success) 13%, transparent);
+    }
+    .soft-tint-warning {
+      background-color: color-mix(in srgb, var(--warning) 13%, transparent);
+    }
+    .soft-tint-accent {
+      background-color: color-mix(in srgb, var(--accent) 14%, transparent);
+    }
+    .soft-tint-border {
+      border-color: color-mix(in srgb, var(--primary) 32%, var(--border));
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @keyframes gentleBreathe {
+      0%, 100% { transform: scale(1); opacity: 0.45; }
+      50% { transform: scale(1.06); opacity: 0.85; }
+    }
+    .breathing-ring {
+      animation: gentleBreathe 6s ease-in-out infinite;
+    }
+    @keyframes softPulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.45; }
+    }
+    .pulse-soft {
+      animation: softPulse 2.4s ease-in-out infinite;
+    }
+    .ring-transition {
+      transition: stroke-dashoffset 0.85s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.3s ease;
+    }
+    .fade-in {
+      animation: fadeIn 0.22s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    input[type="range"] {
+      accent-color: var(--primary);
+    }
+    input[type="checkbox"] {
+      accent-color: var(--primary);
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <div id="app" class="min-h-full w-full flex flex-col">
+    <!-- Top Header -->
+    <header class="sticky top-0 z-30 bg-[var(--background)] border-b border-[var(--border)]">
+      <div class="max-w-5xl mx-auto px-4 sm:px-6">
+        <div class="h-14 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-8 h-8 rounded-lg soft-tint-primary flex items-center justify-center shrink-0" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" y1="3" x2="12" y2="21"></line>
+                <line x1="6.5" y1="8.5" x2="17.5" y2="8.5"></line>
+              </svg>
+            </div>
+            <div class="min-w-0">
+              <h1 class="font-serif-display text-lg font-semibold tracking-tight leading-none text-[var(--foreground)] truncate">Christos</h1>
+              <p class="text-xs text-[var(--muted-foreground)] mt-0.5 truncate hidden sm:block">Hourly Prayer &amp; Bible Study</p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 shrink-0">
+            <div id="live-clock" class="font-mono text-xs tabular-nums px-2.5 py-1 rounded-md bg-[var(--card)] border border-[var(--card-border)] text-[var(--foreground)]" title="Current local time">--:--:--</div>
+            <button id="btn-mute-toggle" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-[var(--card-border)] bg-[var(--card)] hover:bg-[var(--secondary)] text-xs font-medium text-[var(--foreground)] transition-colors cursor-pointer" title="Toggle hourly reminders">
+              <span id="mute-icon"></span>
+              <span id="mute-label" class="hidden sm:inline">Active</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Navigation Tabs -->
+        <nav class="flex items-center gap-1 overflow-x-auto no-scrollbar -mb-px" role="tablist" aria-label="Christos views">
+          <button data-tab="sanctuary" role="tab" class="tab-btn whitespace-nowrap px-3 py-2.5 text-xs font-medium border-b-2 transition-colors cursor-pointer">Sanctuary</button>
+          <button data-tab="scripture" role="tab" class="tab-btn whitespace-nowrap px-3 py-2.5 text-xs font-medium border-b-2 transition-colors cursor-pointer">Scripture &amp; Plan</button>
+          <button data-tab="journal" role="tab" class="tab-btn whitespace-nowrap px-3 py-2.5 text-xs font-medium border-b-2 transition-colors cursor-pointer">Prayer Journal</button>
+          <button data-tab="schedule" role="tab" class="tab-btn whitespace-nowrap px-3 py-2.5 text-xs font-medium border-b-2 transition-colors cursor-pointer">Schedule &amp; Settings</button>
+        </nav>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-5 sm:py-6 pb-10">
+      <!-- Status Toast -->
+      <div id="toast" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-lg bg-[var(--card)] border border-[var(--border)] shadow-lg text-xs font-medium text-[var(--foreground)] flex items-center gap-2 max-w-[92vw]"></div>
+
+      <!-- TAB: SANCTUARY -->
+      <section id="tab-sanctuary" class="tab-panel fade-in space-y-5">
+        <!-- Next Reminder Bar -->
+        <div class="rounded-xl bg-[var(--card)] border border-[var(--card-border)] p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div class="flex items-start gap-3 min-w-0">
+            <div id="next-dot-wrap" class="w-9 h-9 rounded-lg soft-tint-primary flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+              </svg>
+            </div>
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                <span id="next-event-title" class="text-sm font-semibold text-[var(--foreground)]">Next Prayer Watch</span>
+                <span id="snooze-badge" class="hidden text-xs px-2 py-0.5 rounded soft-tint-warning text-[var(--warning)] font-medium">Snoozed</span>
+              </div>
+              <p id="next-event-sub" class="text-xs text-[var(--muted-foreground)] mt-0.5">Every hour on the mark (:00) for 15 minutes</p>
+            </div>
+          </div>
+          <div class="flex items-center justify-between sm:justify-end gap-3 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-[var(--card-border)]">
+            <div class="text-left sm:text-right">
+              <div class="text-xs text-[var(--muted-foreground)]">Starts in</div>
+              <div id="next-event-countdown" class="font-mono text-base font-semibold tabular-nums text-[var(--foreground)]">--:--</div>
+            </div>
+            <button id="btn-test-reminder" type="button" class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-90 text-xs font-medium transition-opacity cursor-pointer whitespace-nowrap">Preview Alert</button>
+          </div>
+        </div>
+
+        <!-- Primary Sanctuary Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
+          <!-- Timer Card -->
+          <div class="md:col-span-5 rounded-xl bg-[var(--card)] border border-[var(--card-border)] p-5 flex flex-col items-center text-center">
+            <div class="w-full flex items-center justify-between mb-3">
+              <span id="session-mode-label" class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Ready</span>
+              <div class="inline-flex rounded-lg bg-[var(--secondary)] p-0.5 border border-[var(--card-border)]">
+                <button id="btn-select-prayer" type="button" class="px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer">Pray</button>
+                <button id="btn-select-study" type="button" class="px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer">Study</button>
+              </div>
+            </div>
+
+            <!-- Circular Timer Ring -->
+            <div class="relative w-56 h-56 sm:w-60 sm:h-60 flex items-center justify-center my-2">
+              <div id="breathing-halo" class="hidden absolute inset-3 rounded-full border border-[var(--primary)] breathing-ring pointer-events-none"></div>
+              <svg class="w-full h-full -rotate-90" viewBox="0 0 220 220" aria-hidden="true">
+                <circle cx="110" cy="110" r="96" fill="none" stroke="var(--card-border)" stroke-width="8"></circle>
+                <circle id="timer-ring" class="ring-transition" cx="110" cy="110" r="96" fill="none" stroke="var(--primary)" stroke-width="8" stroke-linecap="round" stroke-dasharray="603.19" stroke-dashoffset="0"></circle>
+              </svg>
+              <div class="absolute inset-0 flex flex-col items-center justify-center px-10 text-center">
+                <div id="timer-watch-label" class="text-xs font-medium text-[var(--muted-foreground)] mb-1 leading-tight">15-Min Prayer</div>
+                <div id="timer-display" class="font-serif-display text-4xl sm:text-5xl font-medium tabular-nums tracking-tight text-[var(--foreground)]">15:00</div>
+                <div id="timer-phase-label" class="text-xs text-[var(--link)] font-medium mt-2 leading-tight max-w-full truncate">Begin when ready</div>
+              </div>
+            </div>
+            <p id="timer-phase-hint" class="text-xs text-[var(--muted-foreground)] min-h-[1rem] -mt-1 mb-1 px-2 text-center"></p>
+
+            <!-- Timer Controls -->
+            <div class="w-full flex flex-wrap items-center justify-center gap-2 mt-4">
+              <button id="btn-timer-primary" type="button" class="flex-1 min-w-[140px] px-4 py-2.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold hover:opacity-90 transition-opacity cursor-pointer flex items-center justify-center gap-1.5">
+                Start Prayer
+              </button>
+              <button id="btn-timer-reset" type="button" class="px-3 py-2.5 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] text-xs font-medium text-[var(--foreground)] transition-colors cursor-pointer">Reset</button>
+              <button id="btn-timer-complete" type="button" class="hidden px-3 py-2.5 rounded-lg soft-tint-success text-[var(--success)] border border-[var(--card-border)] text-xs font-semibold hover:opacity-90 transition-opacity cursor-pointer">Complete</button>
+            </div>
+
+            <!-- Quick Stats Row -->
+            <div class="w-full grid grid-cols-3 gap-2 mt-5 pt-4 border-t border-[var(--card-border)]">
+              <div class="text-center">
+                <div id="stat-prayer-today" class="font-mono text-base font-semibold tabular-nums text-[var(--foreground)]">0</div>
+                <div class="text-xs text-[var(--muted-foreground)]">Prayers today</div>
+              </div>
+              <div class="text-center border-x border-[var(--card-border)]">
+                <div id="stat-study-today" class="font-mono text-base font-semibold tabular-nums text-[var(--foreground)]">0</div>
+                <div class="text-xs text-[var(--muted-foreground)]">Studies today</div>
+              </div>
+              <div class="text-center">
+                <div id="stat-streak" class="font-mono text-base font-semibold tabular-nums text-[var(--foreground)]">0d</div>
+                <div class="text-xs text-[var(--muted-foreground)]">Streak</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Guided Focus & Reflection Card -->
+          <div class="md:col-span-7 rounded-xl bg-[var(--card)] border border-[var(--card-border)] p-5 space-y-4">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <div id="guide-eyebrow" class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Guided Focus</div>
+                <h2 id="guide-title" class="font-serif-display text-xl font-semibold text-[var(--foreground)] mt-0.5">Prayer of the Hour</h2>
+              </div>
+              <button id="btn-guide-cycle" type="button" class="px-2.5 py-1.5 rounded-md border border-[var(--card-border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] text-xs font-medium hover:opacity-90 transition-opacity cursor-pointer shrink-0">Next Passage</button>
+            </div>
+
+            <!-- Scripture / Watch Content -->
+            <div id="guide-body" class="space-y-3"></div>
+
+            <!-- 15-Minute Pacing Steps -->
+            <div class="pt-3 border-t border-[var(--card-border)]">
+              <div class="text-xs font-medium text-[var(--muted-foreground)] mb-2">15-Minute Rhythm Guide</div>
+              <div id="phase-steps" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+            </div>
+
+            <!-- Quick Reflection / Prayer Note -->
+            <div class="pt-3 border-t border-[var(--card-border)] space-y-2">
+              <label for="session-note-input" id="session-note-label" class="block text-xs font-medium text-[var(--muted-foreground)]">Prayer reflection or study note</label>
+              <textarea id="session-note-input" rows="2" placeholder="Write a quiet prayer, takeaway, or thankfulness note..." class="w-full rounded-lg bg-[var(--background)] border border-[var(--border)] px-3 py-2 text-xs text-[var(--foreground)] placeholder:text-[var(--placeholder)] focus:outline-none focus:ring-1 focus:ring-[var(--primary)] resize-y"></textarea>
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs text-[var(--muted-foreground)]">Saved automatically to your Prayer Journal</span>
+                <button id="btn-save-note" type="button" class="px-3 py-1.5 rounded-md bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--card-border)] text-xs font-medium hover:opacity-90 transition-opacity cursor-pointer">Save Note</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Today's Hourly Rhythm Strip -->
+        <div class="rounded-xl bg-[var(--card)] border border-[var(--card-border)] p-4 sm:p-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-semibold text-[var(--foreground)]">Today's Hourly Rhythm</h2>
+              <p id="rhythm-subtitle" class="text-xs text-[var(--muted-foreground)]">Click any slot to log it complete or start early</p>
+            </div>
+            <div class="flex items-center gap-3 text-xs text-[var(--muted-foreground)]">
+              <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-[var(--primary)] inline-block"></span>Pray</span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-[var(--accent)] inline-block"></span>Study</span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-[var(--success)] inline-block"></span>Done</span>
+            </div>
+          </div>
+          <div id="today-rhythm-grid" class="grid grid-cols-3 sm:grid-cols-6 md:grid-cols-9 gap-2"></div>
+        </div>
+      </section>
+
+      <!-- TAB: SCRIPTURE & PLAN -->
+      <section id="tab-scripture" class="tab-panel hidden fade-in space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+          <div>
+            <h2 class="font-serif-display text-2xl font-semibold text-[var(--foreground)]">Scripture &amp; Reading Plan</h2>
+            <p class="text-xs text-[var(--muted-foreground)] mt-1">15-minute curated KJV passages for daily and hourly meditation. Click any passage to open and study with the timer.</p>
+          </div>
+          <button id="btn-toggle-add-passage" type="button" class="px-3 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold hover:opacity-90 transition-opacity cursor-pointer shrink-0 self-start sm:self-auto">+ Add Passage</button>
+        </div>
+
+        <!-- Add Custom Passage Form -->
+        <form id="form-add-passage" class="hidden rounded-xl bg-[var(--card)] border border-[var(--card-border)] p-4 space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="new-passage-ref" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Reference</label>
+              <input id="new-passage-ref" type="text" required placeholder="e.g., Colossians 3:15–17" class="w-full rounded-lg bg-[var(--background)] border border-[var(--border)] px-3 py-2 text-xs text-[var(--foreground)]" />
+            </div>
+            <div>
+              <label for="new-passage-theme" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Theme</label>
+              <select id="new-passage-theme" class="w-full rounded-lg bg-[var(--background)] border border-[var(--border)] px-3 py-2 text-xs text-[var(--foreground)]">
+                <option value="Psalms of Trust">Psalms of Trust</option>
+                <option value="Words of Jesus">Words of Jesus</option>
+                <option value="Wisdom & Guidance">Wisdom &amp; Guidance</option>
+                <option value="Peace & Strength">Peace &amp; Strength</option>
+                <option value="Personal">Personal</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label for="new-passage-text" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Scripture Text</label>
+            <textarea id="new-passage-text" rows="3" required placeholder="Paste or type the passage text to study..." class="w-full rounded-lg bg-[var(--background)] border border-[var(--border)] px-3 py-2 text-xs text-[var(--foreground)]"></textarea>
+          </div>
+          <div>
+            <label for="new-passage-prompt" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Reflection Question (optional)</label>
+            <input id="new-passage-prompt" type="text" placeholder="What truth am I called to practice today?" class="w-full rounded-lg bg-[var(--background)] border border-[var(--border)] px-3 py-2 text-xs text-[var(--foreground)]" />
+          </div>
+          <div class="flex items-center justify-end gap-2">
+            <button id="btn-cancel-passage" type="button" class="px-3 py-1.5 rounded-lg border border-[var(--border)] text-xs font-medium text-[var(--foreground)] cursor-pointer">Cancel</button>
+            <button type="submit" class="px-3.5 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold cursor-pointer">Save Passage</button>
+          </div>
+        </form>
+
+        <!-- Theme Filter Strip -->
+        <div class="flex items-center justify-between gap-3 flex-wrap">
+          <div id="theme-filters" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1"></div>
+          <div id="plan-progress-label" class="text-xs font-medium text-[var(--muted-foreground)] tabular-nums shrink-0">0 of 0 read</div>
+        </div>
+
+        <!-- Passage Cards Grid -->
+        <div id="scripture-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </section>
+
+      <!-- TAB: PRAYER JOURNAL -->
+      <section id="tab-journal" class="tab-panel hidden fade-in space-y-5">
+        <div>
+          <h2 class="font-serif-display text-2xl font-semibold text-[var(--foreground)]">Prayer Journal</h2>
+          <p class="text-xs text-[var(--muted-foreground)] mt-1">Record prayer intentions, mark answered prayers, and revisit notes from your hourly watches.</p>
+        </div>
+
+        <!-- Add Prayer Intention Form -->
+        <form id="form-add-prayer" class="rounded-xl bg-[var(--card)] border border-[var(--card-border)] p-4 space-y-3">
+          <div class="text-xs font-semibold text-[var(--foreground)]">Add a Prayer Intention</div>
+          <div class="flex flex-col sm:flex-row gap-2.5">
+            <input id="new-prayer-text" type="text" required placeholder="Who or what are you lifting up in prayer?" class="flex-1 rounded-lg bg-[var(--background)] border border-[var(--border)] px-3 py-2 text-xs text-[var(--foreground)] placeholder:text-[var(--placeholder)]" />
+            <select id="new-prayer-cat" class="sm:w-36 rounded-lg bg-[var(--background)] border border-[var(--border)] px-3 py-2 text-xs text-[var(--foreground)]">
+              <option value="Family">Family</option>
+              <option value="Personal">Personal</option>
+              <option value="Work & Wisdom">Work &amp; Wisdom</option>
+              <option value="Healing">Healing</option>
+              <option value="Community">Community</option>
+              <option value="Gratitude">Gratitude</option>
+            </select>
+            <button type="submit" class="px-4 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold hover:opacity-90 transition-opacity cursor-pointer shrink-0">Add</button>
+          </div>
+        </form>
+
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
+          <!-- Prayer Intentions -->
+          <div class="md:col-span-7 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-sm font-semibold text-[var(--foreground)]">Prayer Requests</h3>
+              <div class="inline-flex rounded-lg bg-[var(--secondary)] p-0.5 border border-[var(--card-border)] text-xs">
+                <button data-pfilter="open" class="pfilter-btn px-2.5 py-1 rounded-md font-medium cursor-pointer">Active</button>
+                <button data-pfilter="answered" class="pfilter-btn px-2.5 py-1 rounded-md font-medium cursor-pointer">Answered</button>
+                <button data-pfilter="all" class="pfilter-btn px-2.5 py-1 rounded-md font-medium cursor-pointer">All</button>
+              </div>
+            </div>
+            <div id="prayer-intentions-list" class="space-y-2.5"></div>
+          </div>
+
+          <!-- Session Reflection Notes -->
+          <div class="md:col-span-5 space-y-3">
+            <h3 class="text-sm font-semibold text-[var(--foreground)]">Saved Session Notes</h3>
+            <div id="session-notes-list" class="space-y-2.5"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: SCHEDULE & SETTINGS -->
+      <section id="tab-schedule" class="tab-panel hidden fade-in space-y-5">
+        <div>
+          <h2 class="font-serif-display text-2xl font-semibold text-[var(--foreground)]">Schedule &amp; Settings</h2>
+          <p class="text-xs text-[var(--muted-foreground)] mt-1">Customize your active hours, prayer &amp; Bible study cadence, gentle chimes, and notifications.</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
+          <!-- Settings Form -->
+          <div class="md:col-span-6 rounded-xl bg-[var(--card)] border border-[var(--card-border)] p-5 space-y-4">
+            <h3 class="text-sm font-semibold text-[var(--foreground)]">Reminder Rhythm</h3>
+
+            <label class="flex items-center justify-between gap-3 cursor-pointer">
+              <div>
+                <div class="text-xs font-medium text-[var(--foreground)]">Enable hourly reminders</div>
+                <div class="text-xs text-[var(--muted-foreground)]">Chime and alert banner inside active hours</div>
+              </div>
+              <input id="set-enabled" type="checkbox" class="w-4 h-4 cursor-pointer" />
+            </label>
+
+            <div class="grid grid-cols-2 gap-3 pt-2 border-t border-[var(--card-border)]">
+              <div>
+                <label for="set-prayer-mins" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Prayer duration (min)</label>
+                <input id="set-prayer-mins" type="number" min="5" max="60" class="w-full rounded-lg bg-[var(--background)] border border-[var(--border)] px-3 py-2 text-xs text-[var(--foreground)] font-mono tabular-nums" />
+              </div>
+              <div>
+                <label for="set-study-mins" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Bible study duration (min)</label>
+                <input id="set-study-mins" type="number" min="5" max="60" class="w-full rounded-lg bg-[var(--background)] border border-[var(--border)] px-3 py-2 text-xs text-[var(--foreground)] font-mono tabular-nums" />
+              </div>
+            </div>
+
+            <div>
+              <label for="set-study-cadence" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Bible study schedule</label>
+              <select id="set-study-cadence" class="w-full rounded-lg bg-[var(--background)] border border-[var(--border)] px-3 py-2 text-xs text-[var(--foreground)]">
+                <option value="half-hour">Every hour at :30 (Pray :00, Study :30)</option>
+                <option value="back-to-back">Right after prayer at :15 (30-min hourly block)</option>
+                <option value="daily">Once daily at chosen hour (Hourly prayer only)</option>
+              </select>
+            </div>
+
+            <div id="daily-study-hour-wrap" class="hidden">
+              <label for="set-daily-study-hour" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Daily Bible study hour</label>
+              <select id="set-daily-study-hour" class="w-full rounded-lg bg-[var(--background)] border border-[var(--border)] px-3 py-2 text-xs text-[var(--foreground)]"></select>
+            </div>
+
+            <div class="pt-2 border-t border-[var(--card-border)] space-y-3">
+              <label class="flex items-center justify-between gap-3 cursor-pointer">
+                <div>
+                  <div class="text-xs font-medium text-[var(--foreground)]">All 24 hours active</div>
+                  <div class="text-xs text-[var(--muted-foreground)]">Keep night watches running around the clock</div>
+                </div>
+                <input id="set-all-day" type="checkbox" class="w-4 h-4 cursor-pointer" />
+              </label>
+
+              <div id="active-hours-range" class="grid grid-cols-2 gap-3">
+                <div>
+                  <label for="set-start-hour" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Start hour</label>
+                  <select id="set-start-hour" class="w-full rounded-lg bg-[var(--background)] border border-[var(--border)] px-3 py-2 text-xs text-[var(--foreground)]"></select>
+                </div>
+                <div>
+                  <label for="set-end-hour" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">End hour</label>
+                  <select id="set-end-hour" class="w-full rounded-lg bg-[var(--background)] border border-[var(--border)] px-3 py-2 text-xs text-[var(--foreground)]"></select>
+                </div>
+              </div>
+
+              <label class="flex items-center justify-between gap-3 cursor-pointer">
+                <div>
+                  <div class="text-xs font-medium text-[var(--foreground)]">24-hour clock format</div>
+                  <div class="text-xs text-[var(--muted-foreground)]">Display times like 14:00 instead of 2:00 PM</div>
+                </div>
+                <input id="set-24h" type="checkbox" class="w-4 h-4 cursor-pointer" />
+              </label>
+            </div>
+
+            <div class="pt-3 border-t border-[var(--card-border)] space-y-3">
+              <h3 class="text-sm font-semibold text-[var(--foreground)]">Sound &amp; Alerts</h3>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
+                <div>
+                  <label for="set-chime-style" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Chime tone</label>
+                  <select id="set-chime-style" class="w-full rounded-lg bg-[var(--background)] border border-[var(--border)] px-3 py-2 text-xs text-[var(--foreground)]">
+                    <option value="bell">Temple Bell</option>
+                    <option value="chord">Warm Chord</option>
+                    <option value="chime">Soft Chime</option>
+                    <option value="silent">Silent (Visual only)</option>
+                  </select>
+                </div>
+                <button id="btn-test-sound" type="button" class="px-3 py-2 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--card-border)] text-xs font-medium hover:opacity-90 transition-opacity cursor-pointer">Test Chime</button>
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between text-xs mb-1">
+                  <span class="text-[var(--muted-foreground)]">Volume</span>
+                  <span id="volume-readout" class="font-mono tabular-nums text-[var(--foreground)]">65%</span>
+                </div>
+                <input id="set-volume" type="range" min="0" max="100" value="65" class="w-full cursor-pointer" />
+              </div>
+
+              <div class="flex items-center justify-between gap-3 pt-1">
+                <div>
+                  <div class="text-xs font-medium text-[var(--foreground)]">Browser notifications</div>
+                  <div id="notif-status-text" class="text-xs text-[var(--muted-foreground)]">Checking support...</div>
+                </div>
+                <button id="btn-enable-notif" type="button" class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] text-xs font-medium text-[var(--foreground)] cursor-pointer shrink-0">Enable</button>
+              </div>
+
+              <div class="flex flex-wrap gap-2 pt-2 border-t border-[var(--card-border)]">
+                <button id="btn-sim-prayer" type="button" class="px-3 py-1.5 rounded-lg soft-tint-primary text-[var(--primary)] text-xs font-semibold cursor-pointer">Simulate Prayer Alert</button>
+                <button id="btn-sim-study" type="button" class="px-3 py-1.5 rounded-lg soft-tint-accent text-[var(--accent)] text-xs font-semibold cursor-pointer">Simulate Study Alert</button>
+              </div>
+            </div>
+
+            <div class="pt-3 border-t border-[var(--card-border)] flex flex-wrap items-center justify-between gap-2">
+              <button id="btn-export-data" type="button" class="px-3 py-1.5 rounded-lg border border-[var(--border)] text-xs font-medium text-[var(--foreground)] hover:bg-[var(--secondary)] cursor-pointer">Export Backup (.json)</button>
+              <button id="btn-reset-data" type="button" class="px-3 py-1.5 rounded-lg border border-[var(--border)] text-xs font-medium text-[var(--error)] hover:bg-[var(--secondary)] cursor-pointer">Reset Today's Log</button>
+            </div>
+          </div>
+
+          <!-- Daily Schedule & Summary -->
+          <div class="md:col-span-6 space-y-5">
+            <div class="rounded-xl bg-[var(--card)] border border-[var(--card-border)] p-5 space-y-3">
+              <h3 class="text-sm font-semibold text-[var(--foreground)]">Devotional Summary</h3>
+              <div class="grid grid-cols-3 gap-3">
+                <div class="p-3 rounded-lg bg-[var(--background)] border border-[var(--card-border)]">
+                  <div class="text-xs text-[var(--muted-foreground)]">Today</div>
+                  <div id="sum-today-mins" class="font-mono text-lg font-semibold tabular-nums text-[var(--foreground)] mt-0.5">0m</div>
+                </div>
+                <div class="p-3 rounded-lg bg-[var(--background)] border border-[var(--card-border)]">
+                  <div class="text-xs text-[var(--muted-foreground)]">All-Time</div>
+                  <div id="sum-total-sessions" class="font-mono text-lg font-semibold tabular-nums text-[var(--foreground)] mt-0.5">0</div>
+                </div>
+                <div class="p-3 rounded-lg bg-[var(--background)] border border-[var(--card-border)]">
+                  <div class="text-xs text-[var(--muted-foreground)]">Streak</div>
+                  <div id="sum-streak" class="font-mono text-lg font-semibold tabular-nums text-[var(--foreground)] mt-0.5">0d</div>
+                </div>
+              </div>
+              <div id="recent-log-list" class="space-y-2 pt-2 border-t border-[var(--card-border)]"></div>
+            </div>
+
+            <div class="rounded-xl bg-[var(--card)] border border-[var(--card-border)] p-5 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="text-sm font-semibold text-[var(--foreground)]">Today's Full Schedule</h3>
+                <span id="active-slots-count" class="text-xs text-[var(--muted-foreground)] tabular-nums">0 slots</span>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-xs text-left border-collapse">
+                  <thead>
+                    <tr class="border-b border-[var(--card-border)] text-[var(--muted-foreground)]">
+                      <th class="py-2 pr-2 font-medium">Hour</th>
+                      <th class="py-2 pr-2 font-medium">Prayer</th>
+                      <th class="py-2 pr-2 font-medium">Bible Study</th>
+                      <th class="py-2 font-medium text-right">Mute Hour</th>
+                    </tr>
+                  </thead>
+                  <tbody id="schedule-table-body"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Reminder Alert Modal -->
+  <div id="reminder-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4" style="background-color: rgba(0,0,0,0.58);" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="w-full max-w-md rounded-2xl bg-[var(--card)] border border-[var(--border)] shadow-2xl p-6 text-center space-y-4 fade-in">
+      <div id="modal-icon-wrap" class="w-12 h-12 rounded-full soft-tint-primary mx-auto flex items-center justify-center">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+          <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+        </svg>
+      </div>
+      <div class="space-y-1">
+        <div id="modal-kicker" class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Hourly Watch</div>
+        <h2 id="modal-title" class="font-serif-display text-2xl font-semibold text-[var(--foreground)]">Time to Pray</h2>
+        <p id="modal-desc" class="text-xs text-[var(--muted-foreground)] leading-relaxed">Pause for 15 minutes and turn your heart toward Christ.</p>
+      </div>
+      <div id="modal-verse-box" class="rounded-lg bg-[var(--background)] border border-[var(--card-border)] p-3 text-left">
+        <p id="modal-verse-text" class="font-serif-display text-xs italic text-[var(--foreground)] leading-relaxed"></p>
+        <div id="modal-verse-ref" class="text-xs font-medium text-[var(--muted-foreground)] mt-1.5"></div>
+      </div>
+      <div class="flex flex-col sm:flex-row gap-2 pt-1">
+        <button id="btn-modal-start" type="button" class="flex-1 px-4 py-2.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold hover:opacity-90 transition-opacity cursor-pointer">Begin 15-Min Session</button>
+        <button id="btn-modal-snooze" type="button" class="px-4 py-2.5 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--card-border)] text-xs font-medium cursor-pointer">Snooze 5m</button>
+        <button id="btn-modal-dismiss" type="button" class="px-3 py-2.5 rounded-lg border border-[var(--border)] text-xs font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">Dismiss</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Passage Reader Modal -->
+  <div id="reader-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4" style="background-color: rgba(0,0,0,0.58);" role="dialog" aria-modal="true" aria-labelledby="reader-title">
+    <div class="w-full max-w-lg max-h-[88vh] overflow-y-auto rounded-2xl bg-[var(--card)] border border-[var(--border)] shadow-2xl p-5 sm:p-6 space-y-4 fade-in">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <span id="reader-theme" class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Scripture</span>
+          <h2 id="reader-title" class="font-serif-display text-2xl font-semibold text-[var(--foreground)] mt-0.5">Psalm 23</h2>
+        </div>
+        <button id="btn-reader-close" type="button" class="p-1.5 rounded-md hover:bg-[var(--secondary)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer" aria-label="Close reader">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <div id="reader-text" class="font-serif-display text-sm leading-7 text-[var(--foreground)] whitespace-pre-line"></div>
+      <div class="rounded-lg bg-[var(--background)] border border-[var(--card-border)] p-3 space-y-1">
+        <div class="text-xs font-semibold text-[var(--muted-foreground)]">Reflection Prompt</div>
+        <p id="reader-prompt" class="text-xs text-[var(--foreground)] leading-relaxed"></p>
+      </div>
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--card-border)]">
+        <button id="btn-reader-mark" type="button" class="px-3 py-2 rounded-lg border border-[var(--border)] text-xs font-medium text-[var(--foreground)] hover:bg-[var(--secondary)] cursor-pointer">Mark as Read</button>
+        <button id="btn-reader-start" type="button" class="px-4 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold hover:opacity-90 cursor-pointer">Start 15-Min Study</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'christos_state_v1';
+      const RING_CIRCUMFERENCE = 2 * Math.PI * 96; // 603.1857...
+
+      // Curated accurate Public Domain (KJV) passages for 15-minute Bible study
+      const DEFAULT_PASSAGES = [
+        {
+          id: 'psalm-23',
+          ref: 'Psalm 23:1–6',
+          theme: 'Psalms of Trust',
+          translation: 'KJV',
+          text: 'The LORD is my shepherd; I shall not want.\nHe maketh me to lie down in green pastures: he leadeth me beside the still waters.\nHe restoreth my soul: he leadeth me in the paths of righteousness for his name\'s sake.\nYea, though I walk through the valley of the shadow of death, I will fear no evil: for thou art with me; thy rod and thy staff they comfort me.\nThou preparest a table before me in the presence of mine enemies: thou anointest my head with oil; my cup runneth over.\nSurely goodness and mercy shall follow me all the days of my life: and I will dwell in the house of the LORD for ever.',
+          prompt: 'Where do you need to trust the Shepherd\'s leading and rest beside still waters today?'
+        },
+        {
+          id: 'john-15',
+          ref: 'John 15:1–8',
+          theme: 'Words of Jesus',
+          translation: 'KJV',
+          text: 'I am the true vine, and my Father is the husbandman.\nEvery branch in me that beareth not fruit he taketh away: and every branch that beareth fruit, he purgeth it, that it may bring forth more fruit.\nNow ye are clean through the word which I have spoken unto you.\nAbide in me, and I in you. As the branch cannot bear fruit of itself, except it abide in the vine; no more can ye, except ye abide in me.\nI am the vine, ye are the branches: He that abideth in me, and I in him, the same bringeth forth much fruit: for without me ye can do nothing.',
+          prompt: 'What does abiding in Christ look like practically during the next hour of your day?'
+        },
+        {
+          id: 'phil-4',
+          ref: 'Philippians 4:4–9',
+          theme: 'Peace & Strength',
+          translation: 'KJV',
+          text: 'Rejoice in the Lord alway: and again I say, Rejoice.\nLet your moderation be known unto all men. The Lord is at hand.\nBe careful for nothing; but in every thing by prayer and supplication with thanksgiving let your requests be made known unto God.\nAnd the peace of God, which passeth all understanding, shall keep your hearts and minds through Christ Jesus.\nFinally, brethren, whatsoever things are true, whatsoever things are honest, whatsoever things are just, whatsoever things are pure, whatsoever things are lovely, whatsoever things are of good report; if there be any virtue, and if there be any praise, think on these things.',
+          prompt: 'Which anxiety can you hand over right now in prayer with thanksgiving?'
+        },
+        {
+          id: 'psalm-46',
+          ref: 'Psalm 46:1–5, 10–11',
+          theme: 'Psalms of Trust',
+          translation: 'KJV',
+          text: 'God is our refuge and strength, a very present help in trouble.\nTherefore will not we fear, though the earth be removed, and though the mountains be carried into the midst of the sea;\nThough the waters thereof roar and be troubled, though the mountains shake with the swelling thereof. Selah.\nThere is a river, the streams whereof shall make glad the city of God, the holy place of the tabernacles of the most High.\nGod is in the midst of her; she shall not be moved: God shall help her, and that right early.\nBe still, and know that I am God: I will be exalted among the heathen, I will be exalted in the earth.\nThe LORD of hosts is with us; the God of Jacob is our refuge. Selah.',
+          prompt: 'Slow down and repeat "Be still, and know that I am God." What noise needs silencing?'
+        },
+        {
+          id: 'matt-6',
+          ref: 'Matthew 6:9–13',
+          theme: 'Words of Jesus',
+          translation: 'KJV',
+          text: 'After this manner therefore pray ye: Our Father which art in heaven, Hallowed be thy name.\nThy kingdom come. Thy will be done in earth, as it is in heaven.\nGive us this day our daily bread.\nAnd forgive us our debts, as we forgive our debtors.\nAnd lead us not into temptation, but deliver us from evil: For thine is the kingdom, and the power, and the glory, for ever. Amen.',
+          prompt: 'Pause on one phrase of the Lord\'s Prayer and pray it slowly in your own words.'
+        },
+        {
+          id: 'prov-3',
+          ref: 'Proverbs 3:1–8',
+          theme: 'Wisdom & Guidance',
+          translation: 'KJV',
+          text: 'My son, forget not my law; but let thine heart keep my commandments:\nFor length of days, and long life, and peace, shall they add to thee.\nLet not mercy and truth forsake thee: bind them about thy neck; write them upon the table of thine heart:\nSo shalt thou find favour and good understanding in the sight of God and man.\nTrust in the LORD with all thine heart; and lean not unto thine own understanding.\nIn all thy ways acknowledge him, and he shall direct thy paths.\nBe not wise in thine own eyes: fear the LORD, and depart from evil.',
+          prompt: 'In what decision are you tempted to lean only on your own understanding?'
+        },
+        {
+          id: 'isaiah-40',
+          ref: 'Isaiah 40:28–31',
+          theme: 'Peace & Strength',
+          translation: 'KJV',
+          text: 'Hast thou not known? hast thou not heard, that the everlasting God, the LORD, the Creator of the ends of the earth, fainteth not, neither is weary? there is no searching of his understanding.\nHe giveth power to the faint; and to them that have no might he increaseth strength.\nEven the youths shall faint and be weary, and the young men shall utterly fall:\nBut they that wait upon the LORD shall renew their strength; they shall mount up with wings as eagles; they shall run, and not be weary; and they shall walk, and not faint.',
+          prompt: 'Ask God to exchange your weariness for quiet renewed strength.'
+        },
+        {
+          id: 'psalm-121',
+          ref: 'Psalm 121:1–8',
+          theme: 'Psalms of Trust',
+          translation: 'KJV',
+          text: 'I will lift up mine eyes unto the hills, from whence cometh my help.\nMy help cometh from the LORD, which made heaven and earth.\nHe will not suffer thy foot to be moved: he that keepeth thee will not slumber.\nBehold, he that keepeth Israel shall neither slumber nor sleep.\nThe LORD is thy keeper: the LORD is thy shade upon thy right hand.\nThe sun shall not smite thee by day, nor the moon by night.\nThe LORD shall preserve thee from all evil: he shall preserve thy soul.\nThe LORD shall preserve thy going out and thy coming in from this time forth, and even for evermore.',
+          prompt: 'Give thanks that God watches over your going out and coming in at every hour.'
+        },
+        {
+          id: 'matt-11',
+          ref: 'Matthew 11:28–30',
+          theme: 'Words of Jesus',
+          translation: 'KJV',
+          text: 'Come unto me, all ye that labour and are heavy laden, and I will give you rest.\nTake my yoke upon you, and learn of me; for I am meek and lowly in heart: and ye shall find rest unto your souls.\nFor my yoke is easy, and my burden is light.',
+          prompt: 'Name one heavy burden you are carrying and lay it before Christ in this watch.'
+        },
+        {
+          id: 'rom-8',
+          ref: 'Romans 8:28, 31–32, 37–39',
+          theme: 'Peace & Strength',
+          translation: 'KJV',
+          text: 'And we know that all things work together for good to them that love God, to them who are the called according to his purpose.\nWhat shall we then say to these things? If God be for us, who can be against us?\nHe that spared not his own Son, but delivered him up for us all, how shall he not with him also freely give us all things?\nNay, in all these things we are more than conquerors through him that loved us.\nFor I am persuaded, that neither death, nor life, nor angels, nor principalities, nor powers, nor things present, nor things to come,\nNor height, nor depth, nor any other creature, shall be able to separate us from the love of God, which is in Christ Jesus our Lord.',
+          prompt: 'Meditate on the unbreakable love of Christ—let it anchor your confidence today.'
+        },
+        {
+          id: 'josh-1',
+          ref: 'Joshua 1:8–9',
+          theme: 'Wisdom & Guidance',
+          translation: 'KJV',
+          text: 'This book of the law shall not depart out of thy mouth; but thou shalt meditate therein day and night, that thou mayest observe to do according to all that is written therein: for then thou shalt make thy way prosperous, and then thou shalt have good success.\nHave not I commanded thee? Be strong and of a good courage; be not afraid, neither be thou dismayed: for the LORD thy God is with thee whithersoever thou goest.',
+          prompt: 'What courage do you need to walk faithfully in today\'s responsibilities?'
+        },
+        {
+          id: 'lam-3',
+          ref: 'Lamentations 3:22–26',
+          theme: 'Psalms of Trust',
+          translation: 'KJV',
+          text: 'It is of the LORD\'S mercies that we are not consumed, because his compassions fail not.\nThey are new every morning: great is thy faithfulness.\nThe LORD is my portion, saith my soul; therefore will I hope in him.\nThe LORD is good unto them that wait for him, to the soul that seeketh him.\nIt is good that a man should both hope and quietly wait for the salvation of the LORD.',
+          prompt: 'Count three mercies that are new for you today and praise God for His faithfulness.'
+        },
+        {
+          id: '1thess-5',
+          ref: '1 Thessalonians 5:16–24',
+          theme: 'Wisdom & Guidance',
+          translation: 'KJV',
+          text: 'Rejoice evermore.\nPray without ceasing.\nIn every thing give thanks: for this is the will of God in Christ Jesus concerning you.\nQuench not the Spirit.\nProve all things; hold fast that which is good.\nAbstain from all appearance of evil.\nAnd the very God of peace sanctify you wholly; and I pray God your whole spirit and soul and body be preserved blameless unto the coming of our Lord Jesus Christ.\nFaithful is he that calleth you, who also will do it.',
+          prompt: 'How do hourly prayer pauses help you cultivate a spirit of unceasing prayer?'
+        },
+        {
+          id: 'hebrews-12',
+          ref: 'Hebrews 12:1–3',
+          theme: 'Peace & Strength',
+          translation: 'KJV',
+          text: 'Wherefore seeing we also are compassed about with so great a cloud of witnesses, let us lay aside every weight, and the sin which doth so easily beset us, and let us run with patience the race that is set before us,\nLooking unto Jesus the author and finisher of our faith; who for the joy that was set before him endured the cross, despising the shame, and is set down at the right hand of the throne of God.\nFor consider him that endured such contradiction of sinners against himself, lest ye be wearied and faint in your minds.',
+          prompt: 'Fix your eyes on Jesus—what weight can you set aside to run with greater patience?'
+        }
+      ];
+
+      const PRAYER_WATCHES = [
+        { range: '05–07', label: 'Dawn Watch', focus: 'Morning Offering & Praise', desc: 'Offer the first hours of this day to Christ. Thank Him for new mercies and surrender every plan, conversation, and burden.', verse: 'My voice shalt thou hear in the morning, O LORD; in the morning will I direct my prayer unto thee, and will look up.', ref: 'Psalm 5:3 (KJV)' },
+        { range: '08–11', label: 'Morning Watch', focus: 'Wisdom, Work & Integrity', desc: 'Ask for clarity of mind, diligence in your labor, humility with others, and protection against distraction and pride.', verse: 'Commit thy works unto the LORD, and thy thoughts shall be established.', ref: 'Proverbs 16:3 (KJV)' },
+        { range: '12–14', label: 'Midday Watch', focus: 'Intercession & Gratitude', desc: 'Pause in the middle of the day. Give thanks for what has already unfolded and lift up your family, friends, and church by name.', verse: 'Evening, and morning, and at noon, will I pray, and cry aloud: and he shall hear my voice.', ref: 'Psalm 55:17 (KJV)' },
+        { range: '15–17', label: 'Afternoon Watch', focus: 'Mercy, Healing & Perseverance', desc: 'Renew your focus when energy dips. Pray for the sick, the grieving, leaders, and neighbors who need comfort and justice.', verse: 'They that wait upon the LORD shall renew their strength.', ref: 'Isaiah 40:31 (KJV)' },
+        { range: '18–20', label: 'Evening Watch', focus: 'Thanksgiving & Household Peace', desc: 'Look back across the day with gratitude. Pray peace over your home, forgiveness where needed, and grace for those you love.', verse: 'Let my prayer be set forth before thee as incense; and the lifting up of my hands as the evening sacrifice.', ref: 'Psalm 141:2 (KJV)' },
+        { range: '21–23', label: 'Night Watch', focus: 'Examen, Confession & Rest', desc: 'Quietly examine the day before God. Release regrets, forgive those who wronged you, and entrust your sleep to His keeping.', verse: 'I will both lay me down in peace, and sleep: for thou, LORD, only makest me dwell in safety.', ref: 'Psalm 4:8 (KJV)' },
+        { range: '00–04', label: 'Still Watch', focus: 'Refuge & Watchfulness', desc: 'In the quiet hours of the night, rest under the shadow of the Almighty and intercede gently for the world.', verse: 'At midnight I will rise to give thanks unto thee because of thy righteous judgments.', ref: 'Psalm 119:62 (KJV)' }
+      ];
+
+      const ACTS_PHASES = [
+        { key: 'Adoration', span: '0–4m', frac: [0, 0.27], hint: 'Worship God for who He is' },
+        { key: 'Confession', span: '4–7m', frac: [0.27, 0.47], hint: 'Quiet honesty & grace' },
+        { key: 'Thanksgiving', span: '7–11m', frac: [0.47, 0.73], hint: 'Name today\'s mercies' },
+        { key: 'Supplication', span: '11–15m', frac: [0.73, 1.01], hint: 'Intercede for others & self' }
+      ];
+
+      const STUDY_PHASES = [
+        { key: 'Prepare', span: '0–3m', frac: [0, 0.2], hint: 'Ask the Spirit for wisdom' },
+        { key: 'Observe', span: '3–9m', frac: [0.2, 0.6], hint: 'Read slowly & notice words' },
+        { key: 'Reflect', span: '9–12m', frac: [0.6, 0.8], hint: 'What does this show of Christ?' },
+        { key: 'Apply', span: '12–15m', frac: [0.8, 1.01], hint: 'One obedience step today' }
+      ];
+
+      function getLocalDateKey(d) {
+        const dt = d || new Date();
+        const y = dt.getFullYear();
+        const m = String(dt.getMonth() + 1).padStart(2, '0');
+        const day = String(dt.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+      }
+
+      function defaultState() {
+        return {
+          settings: {
+            enabled: true,
+            prayerMinutes: 15,
+            studyMinutes: 15,
+            studyCadence: 'half-hour', // 'half-hour' | 'back-to-back' | 'daily'
+            dailyStudyHour: 7,
+            allDay: false,
+            startHour: 6,
+            endHour: 22,
+            use24h: false,
+            chimeStyle: 'bell', // 'bell' | 'chord' | 'chime' | 'silent'
+            volume: 65,
+            mutedHours: []
+          },
+          activeTab: 'sanctuary',
+          selectedMode: 'prayer', // 'prayer' | 'study'
+          currentPassageIdx: 0,
+          readPassages: [],
+          customPassages: [],
+          intentions: [
+            { id: 'sample-1', text: 'Wisdom, peace, and steady faith throughout each hour of today', category: 'Personal', answered: false, createdAt: getLocalDateKey() },
+            { id: 'sample-2', text: 'Grace, protection, and joy over my family and loved ones', category: 'Family', answered: false, createdAt: getLocalDateKey() }
+          ],
+          notes: [],
+          logs: [], // { id, date, hour, type: 'prayer'|'study', minutes, completedAt, label }
+          lastTriggeredKey: ''
+        };
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return defaultState();
+          const parsed = JSON.parse(raw);
+          const def = defaultState();
+          return {
+            ...def,
+            ...parsed,
+            settings: { ...def.settings, ...(parsed.settings || {}) }
+          };
+        } catch (e) {
+          return defaultState();
+        }
+      }
+
+      let state = loadState();
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+          // Storage unavailable inside restricted sandbox — keep in-memory state
+        }
+      }
+
+      // Transient runtime timer & alert state
+      const timer = {
+        mode: state.selectedMode || 'prayer',
+        totalSeconds: (state.selectedMode === 'study' ? state.settings.studyMinutes : state.settings.prayerMinutes) * 60,
+        remainingSeconds: (state.selectedMode === 'study' ? state.settings.studyMinutes : state.settings.prayerMinutes) * 60,
+        running: false,
+        startedOnce: false,
+        intervalEndTs: null,
+        sessionHour: null
+      };
+
+      let snoozeUntilTs = null;
+      let snoozePayload = null;
+      let activeAlertPayload = null;
+      let activeReaderId = null;
+      let scriptureFilter = 'All';
+      let prayerFilter = 'open';
+      let audioCtx = null;
+
+      function escapeHtml(str) {
+        return String(str == null ? '' : str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function allPassages() {
+        return [...DEFAULT_PASSAGES, ...state.customPassages];
+      }
+
+      function getCurrentPassage() {
+        const list = allPassages();
+        if (!list.length) return DEFAULT_PASSAGES[0];
+        const idx = ((state.currentPassageIdx % list.length) + list.length) % list.length;
+        return list[idx];
+      }
+
+      function getWatchForHour(hour) {
+        if (hour >= 5 && hour <= 7) return PRAYER_WATCHES[0];
+        if (hour >= 8 && hour <= 11) return PRAYER_WATCHES[1];
+        if (hour >= 12 && hour <= 14) return PRAYER_WATCHES[2];
+        if (hour >= 15 && hour <= 17) return PRAYER_WATCHES[3];
+        if (hour >= 18 && hour <= 20) return PRAYER_WATCHES[4];
+        if (hour >= 21 && hour <= 23) return PRAYER_WATCHES[5];
+        return PRAYER_WATCHES[6];
+      }
+
+      function formatHour(hour, minute) {
+        const m = String(minute == null ? 0 : minute).padStart(2, '0');
+        const h = ((hour % 24) + 24) % 24;
+        if (state.settings.use24h) {
+          return `${String(h).padStart(2, '0')}:${m}`;
+        }
+        const suffix = h >= 12 ? 'PM' : 'AM';
+        const h12 = h % 12 === 0 ? 12 : h % 12;
+        return `${h12}:${m} ${suffix}`;
+      }
+
+      function formatClock(date) {
+        const h = date.getHours();
+        const m = String(date.getMinutes()).padStart(2, '0');
+        const s = String(date.getSeconds()).padStart(2, '0');
+        if (state.settings.use24h) {
+          return `${String(h).padStart(2, '0')}:${m}:${s}`;
+        }
+        const suffix = h >= 12 ? 'PM' : 'AM';
+        const h12 = h % 12 === 0 ? 12 : h % 12;
+        return `${h12}:${m}:${s} ${suffix}`;
+      }
+
+      function formatMMSS(sec) {
+        const clamped = Math.max(0, Math.floor(sec));
+        const m = String(Math.floor(clamped / 60)).padStart(2, '0');
+        const s = String(clamped % 60).padStart(2, '0');
+        return `${m}:${s}`;
+      }
+
+      function getActiveHoursList() {
+        if (state.settings.allDay) {
+          return Array.from({ length: 24 }, (_, i) => i);
+        }
+        const start = Number(state.settings.startHour);
+        const end = Number(state.settings.endHour);
+        const hours = [];
+        if (start <= end) {
+          for (let h = start; h <= end; h++) hours.push(h);
+        } else {
+          for (let h = start; h < 24; h++) hours.push(h);
+          for (let h = 0; h <= end; h++) hours.push(h);
+        }
+        return hours;
+      }
+
+      function isHourActive(hour) {
+        if (state.settings.mutedHours.includes(hour)) return false;
+        return getActiveHoursList().includes(hour);
+      }
+
+      function getStudyMinuteForHour(hour) {
+        if (state.settings.studyCadence === 'half-hour') return 30;
+        if (state.settings.studyCadence === 'back-to-back') return Math.min(55, Number(state.settings.prayerMinutes) || 15);
+        if (state.settings.studyCadence === 'daily' && hour === Number(state.settings.dailyStudyHour)) return 15;
+        return null;
+      }
+
+      function buildUpcomingEvent(now) {
+        if (snoozeUntilTs && snoozeUntilTs > now.getTime() && snoozePayload) {
+          return {
+            ts: snoozeUntilTs,
+            type: snoozePayload.type,
+            hour: snoozePayload.hour,
+            minute: snoozePayload.minute,
+            snoozed: true
+          };
+        }
+
+        const base = new Date(now.getTime());
+        base.setSeconds(0, 0);
+
+        // Scan next 48 hours minute-candidate slots
+        for (let offsetH = 0; offsetH <= 48; offsetH++) {
+          const slotDate = new Date(base.getTime());
+          slotDate.setMinutes(0, 0, 0);
+          slotDate.setHours(slotDate.getHours() + offsetH);
+          const h = slotDate.getHours();
+          if (!isHourActive(h)) continue;
+
+          // Prayer at :00
+          if (slotDate.getTime() > now.getTime()) {
+            return { ts: slotDate.getTime(), type: 'prayer', hour: h, minute: 0, snoozed: false };
+          }
+          // Study slot
+          const sm = getStudyMinuteForHour(h);
+          if (sm !== null) {
+            const studyDate = new Date(slotDate.getTime());
+            studyDate.setMinutes(sm, 0, 0);
+            if (studyDate.getTime() > now.getTime()) {
+              return { ts: studyDate.getTime(), type: 'study', hour: h, minute: sm, snoozed: false };
+            }
+          }
+        }
+        return null;
+      }
+
+      function isSlotCompleted(dateKey, hour, type) {
+        return state.logs.some(l => l.date === dateKey && l.hour === hour && l.type === type);
+      }
+
+      function computeStreak() {
+        const days = new Set(state.logs.map(l => l.date));
+        if (!days.size) return 0;
+        let streak = 0;
+        const cursor = new Date();
+        // Allow streak to stay alive if today has nothing yet but yesterday did
+        if (!days.has(getLocalDateKey(cursor))) {
+          cursor.setDate(cursor.getDate() - 1);
+        }
+        while (days.has(getLocalDateKey(cursor))) {
+          streak++;
+          cursor.setDate(cursor.getDate() - 1);
+        }
+        return streak;
+      }
+
+      // Gentle Web Audio API Synthesizer
+      function ensureAudio() {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) audioCtx = new Ctx();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+      }
+
+      function playChime(type, forcePreview) {
+        const style = state.settings.chimeStyle;
+        if (style === 'silent' && !forcePreview) return;
+        const vol = Math.max(0, Math.min(1, (Number(state.settings.volume) || 0) / 100)) * 0.28;
+        if (vol <= 0.001) return;
+
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        const now = ctx.currentTime + 0.02;
+
+        function ringNote(freq, start, dur, gainMul) {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, start);
+          gain.gain.setValueAtTime(0.0001, start);
+          gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol * gainMul), start + 0.04);
+          gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(start);
+          osc.stop(start + dur + 0.05);
+        }
+
+        const effective = style === 'silent' ? 'bell' : style;
+        if (effective === 'bell') {
+          const strikeCount = type === 'study' ? 2 : type === 'complete' ? 3 : 2;
+          const baseFreq = type === 'study' ? 587.33 : type === 'complete' ? 523.25 : 440; // D5 / C5 / A4
+          for (let i = 0; i < strikeCount; i++) {
+            const t = now + i * (type === 'complete' ? 0.35 : 0.9);
+            const f = type === 'complete' ? baseFreq * [1, 1.25, 1.5][i] : baseFreq;
+            ringNote(f, t, 2.6, 0.85);
+            ringNote(f * 2, t, 1.6, 0.25);
+            ringNote(f * 3, t, 0.9, 0.08);
+          }
+        } else if (effective === 'chord') {
+          const notes = type === 'study' ? [392, 493.88, 587.33, 739.99] : [349.23, 440, 523.25, 659.25];
+          notes.forEach((f, idx) => {
+            ringNote(f, now + idx * 0.09, 2.8, 0.42);
+          });
+        } else {
+          // Soft chime
+          const pair = type === 'study' ? [523.25, 659.25] : [440, 659.25];
+          ringNote(pair[0], now, 1.6, 0.7);
+          ringNote(pair[1], now + 0.28, 1.9, 0.6);
+        }
+      }
+
+      // Toast helper
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        if (!el) return;
+        el.textContent = msg;
+        el.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
+      }
+
+      // Browser Notifications
+      function updateNotifStatus() {
+        const txt = document.getElementById('notif-status-text');
+        const btn = document.getElementById('btn-enable-notif');
+        if (!txt || !btn) return;
+        if (typeof Notification === 'undefined') {
+          txt.textContent = 'Unavailable in this preview frame (in-app alert still active)';
+          btn.classList.add('hidden');
+          return;
+        }
+        if (Notification.permission === 'granted') {
+          txt.textContent = 'Enabled — system alerts will fire with chimes';
+          btn.textContent = 'Enabled';
+          btn.disabled = true;
+          btn.classList.add('opacity-60');
+        } else if (Notification.permission === 'denied') {
+          txt.textContent = 'Blocked by browser — using in-app alert banner';
+          btn.textContent = 'Blocked';
+          btn.disabled = true;
+          btn.classList.add('opacity-60');
+        } else {
+          txt.textContent = 'Click enable to allow desktop/mobile push alerts';
+          btn.textContent = 'Enable';
+          btn.disabled = false;
+          btn.classList.remove('opacity-60');
+        }
+      }
+
+      function sendBrowserNotification(title, body) {
+        try {
+          if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+            new Notification(title, { body });
+          }
+        } catch (e) {
+          // Ignore sandboxed notification failures
+        }
+      }
+
+      // Session Timer Actions
+      function setTimerMode(mode, shouldReset) {
+        state.selectedMode = mode;
+        timer.mode = mode;
+        const mins = mode === 'study' ? Number(state.settings.studyMinutes) || 15 : Number(state.settings.prayerMinutes) || 15;
+        if (shouldReset || !timer.startedOnce) {
+          timer.running = false;
+          timer.startedOnce = false;
+          timer.intervalEndTs = null;
+          timer.totalSeconds = mins * 60;
+          timer.remainingSeconds = mins * 60;
+        }
+        saveState();
+        renderSanctuaryStatic();
+        updateTimerVisuals();
+      }
+
+      function startOrToggleTimer() {
+        ensureAudio();
+        if (timer.running) {
+          timer.running = false;
+          timer.remainingSeconds = Math.max(0, Math.round((timer.intervalEndTs - Date.now()) / 1000));
+          timer.intervalEndTs = null;
+        } else {
+          if (timer.remainingSeconds <= 0) {
+            timer.remainingSeconds = timer.totalSeconds;
+          }
+          timer.running = true;
+          timer.startedOnce = true;
+          if (timer.sessionHour === null) timer.sessionHour = new Date().getHours();
+          timer.intervalEndTs = Date.now() + timer.remainingSeconds * 1000;
+        }
+        renderTimerControls();
+        updateTimerVisuals();
+      }
+
+      function startSessionImmediately(mode, hourOverride) {
+        state.selectedMode = mode;
+        timer.mode = mode;
+        timer.sessionHour = typeof hourOverride === 'number' ? hourOverride : new Date().getHours();
+        const mins = mode === 'study' ? Number(state.settings.studyMinutes) || 15 : Number(state.settings.prayerMinutes) || 15;
+        timer.totalSeconds = mins * 60;
+        timer.remainingSeconds = mins * 60;
+        timer.running = true;
+        timer.startedOnce = true;
+        timer.intervalEndTs = Date.now() + timer.remainingSeconds * 1000;
+        switchTab('sanctuary');
+        saveState();
+        renderSanctuaryStatic();
+        updateTimerVisuals();
+        ensureAudio();
+      }
+
+      function resetTimer() {
+        timer.running = false;
+        timer.startedOnce = false;
+        timer.intervalEndTs = null;
+        timer.sessionHour = null;
+        const mins = timer.mode === 'study' ? Number(state.settings.studyMinutes) || 15 : Number(state.settings.prayerMinutes) || 15;
+        timer.totalSeconds = mins * 60;
+        timer.remainingSeconds = mins * 60;
+        renderTimerControls();
+        updateTimerVisuals();
+      }
+
+      function logCompletedSession(type, hour, minutes, label) {
+        const now = new Date();
+        const dateKey = getLocalDateKey(now);
+        state.logs.unshift({
+          id: 'log-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+          date: dateKey,
+          hour: typeof hour === 'number' ? hour : now.getHours(),
+          type,
+          minutes,
+          completedAt: now.toISOString(),
+          label: label || (type === 'prayer' ? getWatchForHour(hour).focus : getCurrentPassage().ref)
+        });
+        if (state.logs.length > 300) state.logs = state.logs.slice(0, 300);
+        saveState();
+      }
+
+      function completeCurrentSession() {
+        const type = timer.mode;
+        const mins = Math.round(timer.totalSeconds / 60) || 15;
+        const hr = timer.sessionHour !== null ? timer.sessionHour : new Date().getHours();
+        const p = getCurrentPassage();
+        const label = type === 'prayer' ? getWatchForHour(hr).focus : p.ref;
+
+        logCompletedSession(type, hr, mins, label);
+
+        // Save any drafted reflection note automatically
+        const noteEl = document.getElementById('session-note-input');
+        if (noteEl && noteEl.value.trim()) {
+          saveReflectionNote(noteEl.value.trim(), type, label);
+          noteEl.value = '';
+        }
+
+        if (type === 'study' && !state.readPassages.includes(p.id)) {
+          state.readPassages.push(p.id);
+          saveState();
+        }
+
+        playChime('complete');
+        timer.running = false;
+        timer.startedOnce = false;
+        timer.intervalEndTs = null;
+        timer.sessionHour = null;
+        timer.remainingSeconds = timer.totalSeconds;
+
+        renderSanctuaryStatic();
+        renderScripture();
+        renderJournal();
+        renderSchedule();
+        updateTimerVisuals();
+        showToast(type === 'prayer' ? `Amen — ${mins}-min Prayer Watch logged.` : `${p.ref} Bible study logged.`);
+      }
+
+      function saveReflectionNote(text, type, refLabel) {
+        if (!text) return;
+        state.notes.unshift({
+          id: 'note-' + Date.now(),
+          text,
+          type: type || state.selectedMode,
+          ref: refLabel || (state.selectedMode === 'study' ? getCurrentPassage().ref : getWatchForHour(new Date().getHours()).label),
+          createdAt: new Date().toISOString()
+        });
+        if (state.notes.length > 100) state.notes = state.notes.slice(0, 100);
+        saveState();
+        renderJournal();
+      }
+
+      // Reminder Modal
+      function openReminderModal(type, hour, isSimulation) {
+        activeAlertPayload = { type, hour, minute: type === 'prayer' ? 0 : getStudyMinuteForHour(hour) || 30 };
+        const watch = getWatchForHour(hour);
+        const passage = getCurrentPassage();
+        const mins = type === 'study' ? state.settings.studyMinutes : state.settings.prayerMinutes;
+
+        document.getElementById('modal-kicker').textContent = isSimulation ? 'Alert Preview' : (type === 'prayer' ? `Hour Mark • ${formatHour(hour, 0)}` : `Scripture Time • ${formatHour(hour, activeAlertPayload.minute)}`);
+        document.getElementById('modal-title').textContent = type === 'prayer' ? `Time to Pray (${mins}m)` : `Time to Study the Bible (${mins}m)`;
+        document.getElementById('modal-desc').textContent = type === 'prayer'
+          ? `${watch.label}: ${watch.desc}`
+          : `Pause for ${mins} quiet minutes in ${passage.ref}. Let the Word dwell richly in you.`;
+
+        document.getElementById('modal-verse-text').textContent = type === 'prayer'
+          ? `“${watch.verse}”`
+          : `“${passage.text.split('\n')[0]}”`;
+        document.getElementById('modal-verse-ref').textContent = type === 'prayer' ? watch.ref : `${passage.ref} (${passage.translation || 'KJV'})`;
+
+        const iconWrap = document.getElementById('modal-icon-wrap');
+        const btnStart = document.getElementById('btn-modal-start');
+        iconWrap.className = `w-12 h-12 rounded-full mx-auto flex items-center justify-center ${type === 'prayer' ? 'soft-tint-primary' : 'soft-tint-accent'}`;
+        iconWrap.querySelector('svg').setAttribute('stroke', type === 'prayer' ? 'var(--primary)' : 'var(--accent)');
+        btnStart.textContent = type === 'prayer' ? `Begin ${mins}-Min Prayer` : `Begin ${mins}-Min Study`;
+
+        document.getElementById('reminder-modal').classList.remove('hidden');
+        playChime(type, isSimulation);
+        if (!isSimulation) {
+          sendBrowserNotification(
+            type === 'prayer' ? `Christos — Time to Pray (${mins}m)` : `Christos — Bible Study (${mins}m)`,
+            type === 'prayer' ? `${watch.label}: ${watch.focus}` : `Read & meditate on ${passage.ref}`
+          );
+        }
+      }
+
+      function closeReminderModal() {
+        document.getElementById('reminder-modal').classList.add('hidden');
+      }
+
+      // Tick Engine (1s precision)
+      function tick() {
+        const now = new Date();
+        const clockEl = document.getElementById('live-clock');
+        if (clockEl) clockEl.textContent = formatClock(now);
+
+        // Active timer countdown
+        if (timer.running && timer.intervalEndTs !== null) {
+          const left = Math.max(0, Math.round((timer.intervalEndTs - now.getTime()) / 1000));
+          timer.remainingSeconds = left;
+          updateTimerVisuals();
+          if (left <= 0) {
+            completeCurrentSession();
+          }
+        }
+
+        // Check Snooze
+        if (snoozeUntilTs && now.getTime() >= snoozeUntilTs && snoozePayload) {
+          const p = snoozePayload;
+          snoozeUntilTs = null;
+          snoozePayload = null;
+          if (state.settings.enabled) {
+            openReminderModal(p.type, p.hour, false);
+          }
+        }
+
+        // Check Scheduled Hourly Triggers
+        if (state.settings.enabled && now.getSeconds() < 10) {
+          const h = now.getHours();
+          const m = now.getMinutes();
+          const dateKey = getLocalDateKey(now);
+          if (isHourActive(h)) {
+            if (m === 0) {
+              const key = `${dateKey}-${h}-prayer`;
+              if (state.lastTriggeredKey !== key) {
+                state.lastTriggeredKey = key;
+                saveState();
+                openReminderModal('prayer', h, false);
+              }
+            } else {
+              const sm = getStudyMinuteForHour(h);
+              if (sm !== null && m === sm) {
+                const key = `${dateKey}-${h}-study`;
+                if (state.lastTriggeredKey !== key) {
+                  state.lastTriggeredKey = key;
+                  saveState();
+                  openReminderModal('study', h, false);
+                }
+              }
+            }
+          }
+        }
+
+        // Update Next Reminder Banner
+        updateNextBanner(now);
+      }
+
+      function updateNextBanner(now) {
+        const titleEl = document.getElementById('next-event-title');
+        const subEl = document.getElementById('next-event-sub');
+        const cdEl = document.getElementById('next-event-countdown');
+        const snoozeBadge = document.getElementById('snooze-badge');
+        const dotWrap = document.getElementById('next-dot-wrap');
+        if (!titleEl) return;
+
+        if (!state.settings.enabled) {
+          titleEl.textContent = 'Reminders Paused';
+          subEl.textContent = 'Tap Active in the header to resume hourly chimes';
+          cdEl.textContent = '—';
+          snoozeBadge.classList.add('hidden');
+          return;
+        }
+
+        const next = buildUpcomingEvent(now);
+        if (!next) {
+          titleEl.textContent = 'No Active Hours Selected';
+          subEl.textContent = 'Adjust your active hours in Schedule & Settings';
+          cdEl.textContent = '—';
+          snoozeBadge.classList.add('hidden');
+          return;
+        }
+
+        const diffSec = Math.max(0, Math.floor((next.ts - now.getTime()) / 1000));
+        const hrs = Math.floor(diffSec / 3600);
+        const mins = Math.floor((diffSec % 3600) / 60);
+        const secs = diffSec % 60;
+        cdEl.textContent = hrs > 0
+          ? `${hrs}h ${String(mins).padStart(2, '0')}m`
+          : `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+
+        if (next.type === 'prayer') {
+          titleEl.textContent = `Prayer Watch at ${formatHour(next.hour, next.minute)}`;
+          subEl.textContent = `${getWatchForHour(next.hour).label} — ${state.settings.prayerMinutes} minutes`;
+          dotWrap.className = 'w-9 h-9 rounded-lg soft-tint-primary flex items-center justify-center shrink-0 mt-0.5 sm:mt-0';
+          dotWrap.querySelector('svg').setAttribute('stroke', 'var(--primary)');
+        } else {
+          titleEl.textContent = `Bible Study at ${formatHour(next.hour, next.minute)}`;
+          subEl.textContent = `${getCurrentPassage().ref} — ${state.settings.studyMinutes} minutes`;
+          dotWrap.className = 'w-9 h-9 rounded-lg soft-tint-accent flex items-center justify-center shrink-0 mt-0.5 sm:mt-0';
+          dotWrap.querySelector('svg').setAttribute('stroke', 'var(--accent)');
+        }
+
+        snoozeBadge.classList.toggle('hidden', !next.snoozed);
+      }
+
+      // Rendering Functions
+      function switchTab(tab) {
+        state.activeTab = tab;
+        saveState();
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+          const active = btn.dataset.tab === tab;
+          btn.classList.toggle('border-[var(--primary)]', active);
+          btn.classList.toggle('text-[var(--foreground)]', active);
+          btn.classList.toggle('border-transparent', !active);
+          btn.classList.toggle('text-[var(--muted-foreground)]', !active);
+          btn.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+        document.querySelectorAll('.tab-panel').forEach(panel => {
+          panel.classList.toggle('hidden', panel.id !== `tab-${tab}`);
+        });
+        if (tab === 'scripture') renderScripture();
+        if (tab === 'journal') renderJournal();
+        if (tab === 'schedule') renderSchedule();
+      }
+
+      function renderMuteHeader() {
+        const icon = document.getElementById('mute-icon');
+        const label = document.getElementById('mute-label');
+        const on = state.settings.enabled;
+        label.textContent = on ? 'Active' : 'Paused';
+        icon.innerHTML = on
+          ? `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>`
+          : `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--muted-foreground)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13.73 21a2 2 0 0 1-3.46 0"></path><path d="M18.63 13A17.89 17.89 0 0 1 18 8"></path><path d="M6.26 6.26A5.86 5.86 0 0 0 6 8c0 7-3 9-3 9h14"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>`;
+      }
+
+      function renderTimerControls() {
+        const btnPrimary = document.getElementById('btn-timer-primary');
+        const btnComplete = document.getElementById('btn-timer-complete');
+        const modeLabel = document.getElementById('session-mode-label');
+        const halo = document.getElementById('breathing-halo');
+        const btnP = document.getElementById('btn-select-prayer');
+        const btnS = document.getElementById('btn-select-study');
+
+        const isPrayer = timer.mode === 'prayer';
+        btnP.className = `px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${isPrayer ? 'bg-[var(--card)] text-[var(--foreground)] shadow-sm' : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]'}`;
+        btnS.className = `px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${!isPrayer ? 'bg-[var(--card)] text-[var(--foreground)] shadow-sm' : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]'}`;
+
+        if (timer.running) {
+          btnPrimary.textContent = 'Pause';
+          modeLabel.textContent = isPrayer ? 'In Prayer' : 'In Scripture';
+          halo.classList.remove('hidden');
+        } else if (timer.startedOnce) {
+          btnPrimary.textContent = 'Resume';
+          modeLabel.textContent = 'Paused';
+          halo.classList.add('hidden');
+        } else {
+          btnPrimary.textContent = isPrayer ? `Start Prayer (${state.settings.prayerMinutes}m)` : `Start Study (${state.settings.studyMinutes}m)`;
+          modeLabel.textContent = 'Ready';
+          halo.classList.add('hidden');
+        }
+
+        btnComplete.classList.toggle('hidden', !timer.startedOnce);
+      }
+
+      let lastPhaseSig = '';
+      function updateTimerVisuals() {
+        const display = document.getElementById('timer-display');
+        const ring = document.getElementById('timer-ring');
+        const watchLabel = document.getElementById('timer-watch-label');
+        const phaseLabel = document.getElementById('timer-phase-label');
+        const phaseHint = document.getElementById('timer-phase-hint');
+        const phasesEl = document.getElementById('phase-steps');
+        if (!display || !ring) return;
+
+        const isPrayer = timer.mode === 'prayer';
+        const progress = timer.totalSeconds > 0 ? (timer.totalSeconds - timer.remainingSeconds) / timer.totalSeconds : 0;
+        const offset = RING_CIRCUMFERENCE * Math.min(1, Math.max(0, progress));
+
+        display.textContent = formatMMSS(timer.remainingSeconds);
+        ring.style.strokeDashoffset = String(offset);
+        ring.setAttribute('stroke', isPrayer ? 'var(--primary)' : 'var(--accent)');
+        watchLabel.textContent = isPrayer
+          ? `${state.settings.prayerMinutes}-Min Prayer`
+          : `${state.settings.studyMinutes}-Min Study`;
+
+        const phases = isPrayer ? ACTS_PHASES : STUDY_PHASES;
+        let currentPhase = phases[0];
+        if (timer.startedOnce) {
+          for (const p of phases) {
+            if (progress >= p.frac[0] && progress < p.frac[1]) {
+              currentPhase = p;
+              break;
+            }
+          }
+          phaseLabel.textContent = currentPhase.key;
+          phaseLabel.style.color = isPrayer ? 'var(--primary)' : 'var(--accent)';
+          if (phaseHint) phaseHint.textContent = currentPhase.hint;
+        } else {
+          phaseLabel.textContent = isPrayer ? getWatchForHour(new Date().getHours()).label : getCurrentPassage().ref;
+          phaseLabel.style.color = 'var(--muted-foreground)';
+          if (phaseHint) phaseHint.textContent = '';
+        }
+
+        const sig = `${timer.mode}|${timer.startedOnce}|${timer.startedOnce ? currentPhase.key : 'idle'}|${Math.floor(progress * 20)}`;
+        if (phasesEl && sig !== lastPhaseSig) {
+          lastPhaseSig = sig;
+          phasesEl.innerHTML = phases.map(p => {
+            const active = timer.startedOnce && p.key === currentPhase.key;
+            const done = timer.startedOnce && progress >= p.frac[1];
+            const cls = active
+              ? (isPrayer ? 'soft-tint-primary soft-tint-border' : 'soft-tint-accent border-[var(--accent)]')
+              : done
+              ? 'soft-tint-success border-[var(--success)]'
+              : 'bg-[var(--background)] border-[var(--card-border)]';
+            return `<div class="rounded-lg border p-2.5 ${cls} transition-colors">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-semibold text-[var(--foreground)]">${escapeHtml(p.key)}</span>
+                <span class="text-xs text-[var(--muted-foreground)] font-mono whitespace-nowrap shrink-0">${escapeHtml(p.span)}</span>
+              </div>
+              <div class="text-xs text-[var(--muted-foreground)] mt-1 leading-snug">${escapeHtml(p.hint)}</div>
+            </div>`;
+          }).join('');
+        }
+      }
+
+      function renderSanctuaryStatic() {
+        const isPrayer = timer.mode === 'prayer';
+        const watch = getWatchForHour(new Date().getHours());
+        const passage = getCurrentPassage();
+
+        document.getElementById('guide-eyebrow').textContent = isPrayer ? watch.label : `${passage.theme} • ${passage.translation || 'KJV'}`;
+        document.getElementById('guide-title').textContent = isPrayer ? watch.focus : passage.ref;
+        document.getElementById('btn-guide-cycle').textContent = isPrayer ? 'Open Study Passage' : 'Next Passage';
+        document.getElementById('session-note-label').textContent = isPrayer ? 'Prayer note or gratitude' : `Study reflection for ${passage.ref}`;
+
+        const body = document.getElementById('guide-body');
+        if (isPrayer) {
+          body.innerHTML = `
+            <p class="text-xs sm:text-sm text-[var(--foreground)] leading-relaxed">${escapeHtml(watch.desc)}</p>
+            <blockquote class="rounded-lg bg-[var(--background)] border border-[var(--card-border)] p-3.5">
+              <p class="font-serif-display text-sm italic text-[var(--foreground)] leading-relaxed">“${escapeHtml(watch.verse)}”</p>
+              <footer class="text-xs text-[var(--muted-foreground)] mt-1.5 font-medium">${escapeHtml(watch.ref)}</footer>
+            </blockquote>
+          `;
+        } else {
+          const previewLines = passage.text.split('\n').slice(0, 5).join('\n');
+          const hasMore = passage.text.split('\n').length > 5;
+          body.innerHTML = `
+            <div class="rounded-lg bg-[var(--background)] border border-[var(--card-border)] p-3.5 space-y-2">
+              <div class="font-serif-display text-sm leading-7 text-[var(--foreground)] whitespace-pre-line">${escapeHtml(previewLines)}${hasMore ? '…' : ''}</div>
+              ${hasMore ? `<button type="button" data-read-id="${escapeHtml(passage.id)}" class="btn-inline-read text-xs font-medium text-[var(--link)] hover:underline cursor-pointer">Read full passage</button>` : ''}
+            </div>
+            <p class="text-xs text-[var(--muted-foreground)] leading-relaxed"><span class="font-semibold text-[var(--foreground)]">Reflect:</span> ${escapeHtml(passage.prompt)}</p>
+          `;
+          const readBtn = body.querySelector('.btn-inline-read');
+          if (readBtn) readBtn.addEventListener('click', () => openReaderModal(passage.id));
+        }
+
+        // Stats
+        const today = getLocalDateKey();
+        const prayersToday = state.logs.filter(l => l.date === today && l.type === 'prayer').length;
+        const studiesToday = state.logs.filter(l => l.date === today && l.type === 'study').length;
+        document.getElementById('stat-prayer-today').textContent = String(prayersToday);
+        document.getElementById('stat-study-today').textContent = String(studiesToday);
+        document.getElementById('stat-streak').textContent = `${computeStreak()}d`;
+
+        renderTimerControls();
+        renderTodayRhythm();
+        renderMuteHeader();
+      }
+
+      function renderTodayRhythm() {
+        const grid = document.getElementById('today-rhythm-grid');
+        if (!grid) return;
+        const sub = document.getElementById('rhythm-subtitle');
+        if (sub) {
+          const cad = state.settings.studyCadence;
+          const studyText = cad === 'daily'
+            ? `Study daily at ${formatHour(state.settings.dailyStudyHour, 15)} (${state.settings.studyMinutes}m)`
+            : cad === 'back-to-back'
+            ? `Study at :${String(Math.min(55, Number(state.settings.prayerMinutes) || 15)).padStart(2, '0')} (${state.settings.studyMinutes}m)`
+            : `Study at :30 (${state.settings.studyMinutes}m)`;
+          sub.textContent = `Pray every :00 (${state.settings.prayerMinutes}m) • ${studyText} — click any pill to toggle done`;
+        }
+        const nowH = new Date().getHours();
+        const today = getLocalDateKey();
+        const hours = getActiveHoursList();
+
+        grid.innerHTML = hours.map(h => {
+          const muted = state.settings.mutedHours.includes(h);
+          const pDone = isSlotCompleted(today, h, 'prayer');
+          const studyMin = getStudyMinuteForHour(h);
+          const sDone = studyMin !== null && isSlotCompleted(today, h, 'study');
+          const isCurrent = h === nowH;
+
+          return `<div class="rounded-lg border ${isCurrent ? 'soft-tint-border bg-[var(--background)]' : 'border-[var(--card-border)] bg-[var(--background)]'} p-2 flex flex-col gap-1.5 ${muted ? 'opacity-50' : ''}">
+            <div class="flex items-center justify-between">
+              <span class="font-mono text-xs font-semibold tabular-nums text-[var(--foreground)]">${escapeHtml(formatHour(h, 0).replace(':00', ''))}</span>
+              ${isCurrent ? '<span class="w-1.5 h-1.5 rounded-full bg-[var(--primary)] pulse-soft"></span>' : ''}
+            </div>
+            <div class="flex items-center gap-1">
+              <button type="button" data-quick-type="prayer" data-quick-hour="${h}" title="Toggle Prayer at ${escapeHtml(formatHour(h, 0))}" class="flex-1 py-1 rounded text-xs font-semibold border transition-colors cursor-pointer ${pDone ? 'soft-tint-success text-[var(--success)] border-[var(--success)]' : 'soft-tint-primary text-[var(--primary)] border-transparent hover:opacity-80'}">${pDone ? '✓P' : 'P'}</button>
+              ${studyMin !== null
+                ? `<button type="button" data-quick-type="study" data-quick-hour="${h}" title="Toggle Bible Study at ${escapeHtml(formatHour(h, studyMin))}" class="flex-1 py-1 rounded text-xs font-semibold border transition-colors cursor-pointer ${sDone ? 'soft-tint-success text-[var(--success)] border-[var(--success)]' : 'soft-tint-accent text-[var(--accent)] border-transparent hover:opacity-80'}">${sDone ? '✓S' : 'S'}</button>`
+                : ''
+              }
+            </div>
+          </div>`;
+        }).join('');
+
+        grid.querySelectorAll('button[data-quick-type]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const type = btn.dataset.quickType;
+            const hr = Number(btn.dataset.quickHour);
+            const existingIdx = state.logs.findIndex(l => l.date === today && l.hour === hr && l.type === type);
+            if (existingIdx >= 0) {
+              state.logs.splice(existingIdx, 1);
+              saveState();
+              showToast(`Unmarked ${type} for ${formatHour(hr, type === 'prayer' ? 0 : getStudyMinuteForHour(hr) || 30)}`);
+            } else {
+              const mins = type === 'prayer' ? state.settings.prayerMinutes : state.settings.studyMinutes;
+              logCompletedSession(type, hr, mins);
+              showToast(`Logged ${mins}-min ${type === 'prayer' ? 'Prayer Watch' : 'Bible Study'} for ${formatHour(hr, type === 'prayer' ? 0 : getStudyMinuteForHour(hr) || 30)}`);
+            }
+            renderSanctuaryStatic();
+            if (state.activeTab === 'schedule') renderSchedule();
+          });
+        });
+      }
+
+      // Scripture Tab
+      function renderScripture() {
+        const list = allPassages();
+        const themes = ['All', ...new Set(list.map(p => p.theme))];
+        const filterWrap = document.getElementById('theme-filters');
+        filterWrap.innerHTML = themes.map(t => {
+          const active = scriptureFilter === t;
+          return `<button type="button" data-theme="${escapeHtml(t)}" class="whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-medium border transition-colors cursor-pointer ${active ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-transparent' : 'bg-[var(--card)] text-[var(--muted-foreground)] border-[var(--card-border)] hover:text-[var(--foreground)]'}">${escapeHtml(t)}</button>`;
+        }).join('');
+
+        filterWrap.querySelectorAll('button[data-theme]').forEach(b => {
+          b.addEventListener('click', () => {
+            scriptureFilter = b.dataset.theme;
+            renderScripture();
+          });
+        });
+
+        const readCount = list.filter(p => state.readPassages.includes(p.id)).length;
+        document.getElementById('plan-progress-label').textContent = `${readCount} of ${list.length} read`;
+
+        const filtered = scriptureFilter === 'All' ? list : list.filter(p => p.theme === scriptureFilter);
+        const container = document.getElementById('scripture-list');
+
+        container.innerHTML = filtered.map(p => {
+          const isRead = state.readPassages.includes(p.id);
+          const snippet = p.text.split('\n')[0];
+          return `<article class="rounded-xl bg-[var(--card)] border border-[var(--card-border)] p-4 flex flex-col justify-between gap-3">
+            <div class="space-y-2">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <div class="text-xs text-[var(--muted-foreground)]">${escapeHtml(p.theme)}</div>
+                  <h3 class="font-serif-display text-lg font-semibold text-[var(--foreground)]">${escapeHtml(p.ref)}</h3>
+                </div>
+                <span class="text-xs px-2 py-0.5 rounded-full font-medium shrink-0 ${isRead ? 'soft-tint-success text-[var(--success)]' : 'bg-[var(--secondary)] text-[var(--muted-foreground)]'}">${isRead ? 'Read' : 'Unread'}</span>
+              </div>
+              <p class="font-serif-display text-xs italic text-[var(--foreground)] leading-relaxed opacity-90">“${escapeHtml(snippet)}”</p>
+              <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">${escapeHtml(p.prompt)}</p>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[var(--card-border)]">
+              <div class="flex items-center gap-2">
+                <button type="button" data-action="read" data-id="${escapeHtml(p.id)}" class="px-3 py-1.5 rounded-md border border-[var(--border)] bg-[var(--background)] text-xs font-medium text-[var(--foreground)] hover:bg-[var(--secondary)] cursor-pointer">Read</button>
+                <button type="button" data-action="toggle-read" data-id="${escapeHtml(p.id)}" class="px-2.5 py-1.5 rounded-md text-xs font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">${isRead ? 'Unmark' : 'Mark read'}</button>
+              </div>
+              <button type="button" data-action="study" data-id="${escapeHtml(p.id)}" class="px-3 py-1.5 rounded-md soft-tint-primary text-[var(--primary)] text-xs font-semibold hover:opacity-85 cursor-pointer">Study ${state.settings.studyMinutes}m</button>
+            </div>
+          </article>`;
+        }).join('');
+
+        container.querySelectorAll('button[data-action]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.dataset.id;
+            const action = btn.dataset.action;
+            if (action === 'read') openReaderModal(id);
+            if (action === 'toggle-read') togglePassageRead(id);
+            if (action === 'study') {
+              const idx = allPassages().findIndex(x => x.id === id);
+              if (idx >= 0) state.currentPassageIdx = idx;
+              startSessionImmediately('study');
+            }
+          });
+        });
+      }
+
+      function togglePassageRead(id) {
+        const i = state.readPassages.indexOf(id);
+        if (i >= 0) state.readPassages.splice(i, 1);
+        else state.readPassages.push(id);
+        saveState();
+        renderScripture();
+      }
+
+      function openReaderModal(id) {
+        const p = allPassages().find(x => x.id === id);
+        if (!p) return;
+        activeReaderId = id;
+        const isRead = state.readPassages.includes(id);
+        document.getElementById('reader-theme').textContent = `${p.theme} • ${p.translation || 'KJV'}`;
+        document.getElementById('reader-title').textContent = p.ref;
+        document.getElementById('reader-text').textContent = p.text;
+        document.getElementById('reader-prompt').textContent = p.prompt;
+        document.getElementById('btn-reader-mark').textContent = isRead ? 'Mark as Unread' : 'Mark as Read';
+        document.getElementById('btn-reader-start').textContent = `Start ${state.settings.studyMinutes}-Min Study`;
+        document.getElementById('reader-modal').classList.remove('hidden');
+      }
+
+      function closeReaderModal() {
+        document.getElementById('reader-modal').classList.add('hidden');
+        activeReaderId = null;
+      }
+
+      // Journal Tab
+      function renderJournal() {
+        document.querySelectorAll('.pfilter-btn').forEach(btn => {
+          const active = btn.dataset.pfilter === prayerFilter;
+          btn.className = `pfilter-btn px-2.5 py-1 rounded-md font-medium cursor-pointer ${active ? 'bg-[var(--card)] text-[var(--foreground)] shadow-sm' : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]'}`;
+        });
+
+        const intentionsWrap = document.getElementById('prayer-intentions-list');
+        const items = state.intentions.filter(it => {
+          if (prayerFilter === 'open') return !it.answered;
+          if (prayerFilter === 'answered') return it.answered;
+          return true;
+        });
+
+        if (!items.length) {
+          intentionsWrap.innerHTML = `<div class="rounded-xl bg-[var(--card)] border border-[var(--card-border)] p-5 text-center text-xs text-[var(--muted-foreground)]">No ${prayerFilter === 'all' ? '' : prayerFilter + ' '}prayer requests yet.</div>`;
+        } else {
+          intentionsWrap.innerHTML = items.map(it => `
+            <div class="rounded-xl bg-[var(--card)] border border-[var(--card-border)] p-3.5 flex items-start gap-3">
+              <button type="button" data-toggle-ans="${escapeHtml(it.id)}" title="${it.answered ? 'Move back to active' : 'Mark as answered'}" class="mt-0.5 w-5 h-5 rounded-full border shrink-0 flex items-center justify-center cursor-pointer transition-colors ${it.answered ? 'soft-tint-success border-[var(--success)] text-[var(--success)]' : 'border-[var(--border)] hover:border-[var(--primary)]'}">
+                ${it.answered ? '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg>' : ''}
+              </button>
+              <div class="flex-1 min-w-0">
+                <p class="text-xs leading-relaxed text-[var(--foreground)] ${it.answered ? 'line-through opacity-75' : ''}">${escapeHtml(it.text)}</p>
+                <div class="flex items-center gap-2 mt-1.5 text-xs text-[var(--muted-foreground)]">
+                  <span class="px-2 py-0.5 rounded bg-[var(--secondary)]">${escapeHtml(it.category)}</span>
+                  <span>${escapeHtml(it.createdAt)}</span>
+                  ${it.answered ? '<span class="text-[var(--success)] font-medium">Answered</span>' : ''}
+                </div>
+              </div>
+              <button type="button" data-del-intent="${escapeHtml(it.id)}" class="text-xs text-[var(--muted-foreground)] hover:text-[var(--error)] px-1 cursor-pointer" title="Delete">&times;</button>
+            </div>
+          `).join('');
+
+          intentionsWrap.querySelectorAll('button[data-toggle-ans]').forEach(b => {
+            b.addEventListener('click', () => {
+              const found = state.intentions.find(x => x.id === b.dataset.toggleAns);
+              if (found) {
+                found.answered = !found.answered;
+                saveState();
+                renderJournal();
+                if (found.answered) showToast('Praise God — marked as answered.');
+              }
+            });
+          });
+          intentionsWrap.querySelectorAll('button[data-del-intent]').forEach(b => {
+            b.addEventListener('click', () => {
+              state.intentions = state.intentions.filter(x => x.id !== b.dataset.delIntent);
+              saveState();
+              renderJournal();
+            });
+          });
+        }
+
+        const notesWrap = document.getElementById('session-notes-list');
+        if (!state.notes.length) {
+          notesWrap.innerHTML = `<div class="rounded-xl bg-[var(--card)] border border-[var(--card-border)] p-5 text-center text-xs text-[var(--muted-foreground)]">Notes written during Prayer &amp; Bible Study sessions will appear here.</div>`;
+        } else {
+          notesWrap.innerHTML = state.notes.slice(0, 20).map(n => {
+            const dt = new Date(n.createdAt);
+            const stamp = isNaN(dt.getTime()) ? '' : dt.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+            return `<div class="rounded-xl bg-[var(--card)] border border-[var(--card-border)] p-3.5 space-y-1.5">
+              <div class="flex items-center justify-between gap-2 text-xs">
+                <span class="font-medium ${n.type === 'study' ? 'text-[var(--accent)]' : 'text-[var(--primary)]'}">${escapeHtml(n.ref)}</span>
+                <span class="text-[var(--muted-foreground)]">${escapeHtml(stamp)}</span>
+              </div>
+              <p class="text-xs text-[var(--foreground)] leading-relaxed whitespace-pre-line">${escapeHtml(n.text)}</p>
+            </div>`;
+          }).join('');
+        }
+      }
+
+      // Schedule & Settings Tab
+      function populateHourSelects() {
+        const opts = Array.from({ length: 24 }, (_, h) => `<option value="${h}">${escapeHtml(formatHour(h, 0))}</option>`).join('');
+        document.getElementById('set-start-hour').innerHTML = opts;
+        document.getElementById('set-end-hour').innerHTML = opts;
+        document.getElementById('set-daily-study-hour').innerHTML = opts;
+      }
+
+      function renderSchedule() {
+        populateHourSelects();
+        const s = state.settings;
+        document.getElementById('set-enabled').checked = s.enabled;
+        document.getElementById('set-prayer-mins').value = s.prayerMinutes;
+        document.getElementById('set-study-mins').value = s.studyMinutes;
+        document.getElementById('set-study-cadence').value = s.studyCadence;
+        document.getElementById('set-daily-study-hour').value = String(s.dailyStudyHour);
+        document.getElementById('daily-study-hour-wrap').classList.toggle('hidden', s.studyCadence !== 'daily');
+        document.getElementById('set-all-day').checked = s.allDay;
+        document.getElementById('active-hours-range').classList.toggle('opacity-50', s.allDay);
+        document.getElementById('set-start-hour').disabled = s.allDay;
+        document.getElementById('set-end-hour').disabled = s.allDay;
+        document.getElementById('set-start-hour').value = String(s.startHour);
+        document.getElementById('set-end-hour').value = String(s.endHour);
+        document.getElementById('set-24h').checked = s.use24h;
+        document.getElementById('set-chime-style').value = s.chimeStyle;
+        document.getElementById('set-volume').value = String(s.volume);
+        document.getElementById('volume-readout').textContent = `${s.volume}%`;
+        updateNotifStatus();
+
+        // Summary metrics
+        const today = getLocalDateKey();
+        const todayMins = state.logs.filter(l => l.date === today).reduce((acc, l) => acc + (Number(l.minutes) || 0), 0);
+        document.getElementById('sum-today-mins').textContent = `${todayMins}m`;
+        document.getElementById('sum-total-sessions').textContent = String(state.logs.length);
+        document.getElementById('sum-streak').textContent = `${computeStreak()}d`;
+
+        const recentEl = document.getElementById('recent-log-list');
+        if (!state.logs.length) {
+          recentEl.innerHTML = `<div class="text-xs text-[var(--muted-foreground)]">Complete your first watch to start your log.</div>`;
+        } else {
+          recentEl.innerHTML = state.logs.slice(0, 5).map(l => `
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-2 h-2 rounded-full shrink-0 ${l.type === 'prayer' ? 'bg-[var(--primary)]' : 'bg-[var(--accent)]'}"></span>
+                <span class="text-[var(--foreground)] truncate">${escapeHtml(l.type === 'prayer' ? 'Prayer' : 'Study')} — ${escapeHtml(l.label || '')}</span>
+              </div>
+              <span class="font-mono text-[var(--muted-foreground)] shrink-0">${l.minutes}m</span>
+            </div>
+          `).join('');
+        }
+
+        // Schedule table
+        const hours = getActiveHoursList();
+        const unmutedCount = hours.filter(h => !s.mutedHours.includes(h)).length;
+        document.getElementById('active-slots-count').textContent = `${unmutedCount} active hours`;
+
+        const tbody = document.getElementById('schedule-table-body');
+        tbody.innerHTML = hours.map(h => {
+          const muted = s.mutedHours.includes(h);
+          const sm = getStudyMinuteForHour(h);
+          const pDone = isSlotCompleted(today, h, 'prayer');
+          const sDone = sm !== null && isSlotCompleted(today, h, 'study');
+          return `<tr class="border-b border-[var(--card-border)] last:border-b-0 ${muted ? 'opacity-45' : ''}">
+            <td class="py-2 pr-2 font-mono font-medium text-[var(--foreground)] whitespace-nowrap">${escapeHtml(formatHour(h, 0))}</td>
+            <td class="py-2 pr-2 whitespace-nowrap">
+              <span class="${pDone ? 'text-[var(--success)] font-medium' : 'text-[var(--muted-foreground)]'}">${pDone ? '✓ ' : ''}${escapeHtml(formatHour(h, 0))} (${s.prayerMinutes}m)</span>
+            </td>
+            <td class="py-2 pr-2 whitespace-nowrap">
+              ${sm !== null
+                ? `<span class="${sDone ? 'text-[var(--success)] font-medium' : 'text-[var(--muted-foreground)]'}">${sDone ? '✓ ' : ''}${escapeHtml(formatHour(h, sm))} (${s.studyMinutes}m)</span>`
+                : '<span class="text-[var(--muted-foreground)]">—</span>'}
+            </td>
+            <td class="py-2 text-right">
+              <button type="button" data-mute-hour="${h}" class="px-2 py-0.5 rounded border border-[var(--card-border)] text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">${muted ? 'Unmute' : 'Skip'}</button>
+            </td>
+          </tr>`;
+        }).join('');
+
+        tbody.querySelectorAll('button[data-mute-hour]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const h = Number(btn.dataset.muteHour);
+            const idx = state.settings.mutedHours.indexOf(h);
+            if (idx >= 0) state.settings.mutedHours.splice(idx, 1);
+            else state.settings.mutedHours.push(h);
+            saveState();
+            renderSchedule();
+            renderTodayRhythm();
+          });
+        });
+      }
+
+      // Wire Event Listeners
+      function bindEvents() {
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+          btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+        });
+
+        document.getElementById('btn-mute-toggle').addEventListener('click', () => {
+          state.settings.enabled = !state.settings.enabled;
+          saveState();
+          renderMuteHeader();
+          updateNextBanner(new Date());
+          showToast(state.settings.enabled ? 'Hourly reminders resumed.' : 'Hourly reminders paused.');
+        });
+
+        document.getElementById('btn-select-prayer').addEventListener('click', () => setTimerMode('prayer', !timer.running));
+        document.getElementById('btn-select-study').addEventListener('click', () => setTimerMode('study', !timer.running));
+        document.getElementById('btn-timer-primary').addEventListener('click', startOrToggleTimer);
+        document.getElementById('btn-timer-reset').addEventListener('click', resetTimer);
+        document.getElementById('btn-timer-complete').addEventListener('click', completeCurrentSession);
+
+        document.getElementById('btn-guide-cycle').addEventListener('click', () => {
+          if (timer.mode === 'prayer') {
+            setTimerMode('study', !timer.running);
+          } else {
+            state.currentPassageIdx = (state.currentPassageIdx + 1) % allPassages().length;
+            saveState();
+            renderSanctuaryStatic();
+            updateTimerVisuals();
+          }
+        });
+
+        document.getElementById('btn-save-note').addEventListener('click', () => {
+          const el = document.getElementById('session-note-input');
+          const txt = el.value.trim();
+          if (!txt) return;
+          saveReflectionNote(txt, timer.mode, timer.mode === 'study' ? getCurrentPassage().ref : getWatchForHour(new Date().getHours()).label);
+          el.value = '';
+          showToast('Saved to your Prayer Journal.');
+        });
+
+        document.getElementById('btn-test-reminder').addEventListener('click', () => {
+          openReminderModal('prayer', new Date().getHours(), true);
+        });
+
+        // Reminder Modal buttons
+        document.getElementById('btn-modal-start').addEventListener('click', () => {
+          const p = activeAlertPayload || { type: 'prayer', hour: new Date().getHours() };
+          closeReminderModal();
+          startSessionImmediately(p.type, p.hour);
+        });
+        document.getElementById('btn-modal-snooze').addEventListener('click', () => {
+          snoozePayload = activeAlertPayload || { type: 'prayer', hour: new Date().getHours(), minute: 0 };
+          snoozeUntilTs = Date.now() + 5 * 60 * 1000;
+          closeReminderModal();
+          updateNextBanner(new Date());
+          showToast('Reminder snoozed for 5 minutes.');
+        });
+        document.getElementById('btn-modal-dismiss').addEventListener('click', closeReminderModal);
+
+        // Scripture Reader Modal
+        document.getElementById('btn-reader-close').addEventListener('click', closeReaderModal);
+        document.getElementById('reader-modal').addEventListener('click', e => {
+          if (e.target.id === 'reader-modal') closeReaderModal();
+        });
+        document.getElementById('btn-reader-mark').addEventListener('click', () => {
+          if (!activeReaderId) return;
+          togglePassageRead(activeReaderId);
+          const isRead = state.readPassages.includes(activeReaderId);
+          document.getElementById('btn-reader-mark').textContent = isRead ? 'Mark as Unread' : 'Mark as Read';
+        });
+        document.getElementById('btn-reader-start').addEventListener('click', () => {
+          if (!activeReaderId) return;
+          const idx = allPassages().findIndex(x => x.id === activeReaderId);
+          if (idx >= 0) state.currentPassageIdx = idx;
+          closeReaderModal();
+          startSessionImmediately('study');
+        });
+
+        // Add Custom Passage
+        document.getElementById('btn-toggle-add-passage').addEventListener('click', () => {
+          document.getElementById('form-add-passage').classList.toggle('hidden');
+        });
+        document.getElementById('btn-cancel-passage').addEventListener('click', () => {
+          document.getElementById('form-add-passage').classList.add('hidden');
+        });
+        document.getElementById('form-add-passage').addEventListener('submit', e => {
+          e.preventDefault();
+          const ref = document.getElementById('new-passage-ref').value.trim();
+          const theme = document.getElementById('new-passage-theme').value;
+          const text = document.getElementById('new-passage-text').value.trim();
+          const prompt = document.getElementById('new-passage-prompt').value.trim() || 'What is God teaching you through these words?';
+          if (!ref || !text) return;
+          state.customPassages.push({
+            id: 'custom-' + Date.now(),
+            ref, theme, text, prompt, translation: 'Custom'
+          });
+          saveState();
+          e.target.reset();
+          e.target.classList.add('hidden');
+          renderScripture();
+          showToast(`Added ${ref} to your reading plan.`);
+        });
+
+        // Prayer Journal
+        document.getElementById('form-add-prayer').addEventListener('submit', e => {
+          e.preventDefault();
+          const input = document.getElementById('new-prayer-text');
+          const cat = document.getElementById('new-prayer-cat').value;
+          const txt = input.value.trim();
+          if (!txt) return;
+          state.intentions.unshift({
+            id: 'p-' + Date.now(),
+            text: txt,
+            category: cat,
+            answered: false,
+            createdAt: getLocalDateKey()
+          });
+          input.value = '';
+          saveState();
+          renderJournal();
+          showToast('Prayer intention added.');
+        });
+
+        document.querySelectorAll('.pfilter-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            prayerFilter = btn.dataset.pfilter;
+            renderJournal();
+          });
+        });
+
+        // Settings bindings
+        document.getElementById('set-enabled').addEventListener('change', e => {
+          state.settings.enabled = e.target.checked;
+          saveState();
+          renderMuteHeader();
+          updateNextBanner(new Date());
+        });
+        document.getElementById('set-prayer-mins').addEventListener('change', e => {
+          state.settings.prayerMinutes = Math.max(5, Math.min(60, Number(e.target.value) || 15));
+          saveState();
+          if (timer.mode === 'prayer' && !timer.startedOnce) setTimerMode('prayer', true);
+          renderSchedule();
+          renderSanctuaryStatic();
+        });
+        document.getElementById('set-study-mins').addEventListener('change', e => {
+          state.settings.studyMinutes = Math.max(5, Math.min(60, Number(e.target.value) || 15));
+          saveState();
+          if (timer.mode === 'study' && !timer.startedOnce) setTimerMode('study', true);
+          renderSchedule();
+          renderSanctuaryStatic();
+        });
+        document.getElementById('set-study-cadence').addEventListener('change', e => {
+          state.settings.studyCadence = e.target.value;
+          saveState();
+          renderSchedule();
+          renderTodayRhythm();
+          updateNextBanner(new Date());
+        });
+        document.getElementById('set-daily-study-hour').addEventListener('change', e => {
+          state.settings.dailyStudyHour = Number(e.target.value);
+          saveState();
+          renderSchedule();
+          renderTodayRhythm();
+        });
+        document.getElementById('set-all-day').addEventListener('change', e => {
+          state.settings.allDay = e.target.checked;
+          saveState();
+          renderSchedule();
+          renderTodayRhythm();
+        });
+        document.getElementById('set-start-hour').addEventListener('change', e => {
+          state.settings.startHour = Number(e.target.value);
+          saveState();
+          renderSchedule();
+          renderTodayRhythm();
+        });
+        document.getElementById('set-end-hour').addEventListener('change', e => {
+          state.settings.endHour = Number(e.target.value);
+          saveState();
+          renderSchedule();
+          renderTodayRhythm();
+        });
+        document.getElementById('set-24h').addEventListener('change', e => {
+          state.settings.use24h = e.target.checked;
+          saveState();
+          renderSchedule();
+          renderTodayRhythm();
+          tick();
+        });
+        document.getElementById('set-chime-style').addEventListener('change', e => {
+          state.settings.chimeStyle = e.target.value;
+          saveState();
+        });
+        document.getElementById('set-volume').addEventListener('input', e => {
+          state.settings.volume = Number(e.target.value);
+          document.getElementById('volume-readout').textContent = `${state.settings.volume}%`;
+          saveState();
+        });
+        document.getElementById('btn-test-sound').addEventListener('click', () => {
+          playChime('prayer', true);
+          showToast(`Playing ${state.settings.chimeStyle} chime preview.`);
+        });
+        document.getElementById('btn-enable-notif').addEventListener('click', () => {
+          if (typeof Notification === 'undefined') return;
+          Notification.requestPermission().then(() => updateNotifStatus()).catch(() => {});
+        });
+        document.getElementById('btn-sim-prayer').addEventListener('click', () => openReminderModal('prayer', new Date().getHours(), true));
+        document.getElementById('btn-sim-study').addEventListener('click', () => openReminderModal('study', new Date().getHours(), true));
+
+        document.getElementById('btn-export-data').addEventListener('click', () => {
+          const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `christos-backup-${getLocalDateKey()}.json`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          URL.revokeObjectURL(url);
+          showToast('Exported Christos backup JSON.');
+        });
+        document.getElementById('btn-reset-data').addEventListener('click', () => {
+          const today = getLocalDateKey();
+          state.logs = state.logs.filter(l => l.date !== today);
+          state.lastTriggeredKey = '';
+          saveState();
+          renderSanctuaryStatic();
+          renderSchedule();
+          showToast('Cleared today\'s session log.');
+        });
+
+        // Keyboard shortcuts
+        window.addEventListener('keydown', e => {
+          if (e.key === 'Escape') {
+            closeReminderModal();
+            closeReaderModal();
+          }
+          if (e.code === 'Space' && !['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON'].includes(document.activeElement.tagName)) {
+            if (state.activeTab === 'sanctuary' && document.getElementById('reminder-modal').classList.contains('hidden')) {
+              e.preventDefault();
+              startOrToggleTimer();
+            }
+          }
+        });
+      }
+
+      // Initialize
+      bindEvents();
+      switchTab(state.activeTab || 'sanctuary');
+      renderSanctuaryStatic();
+      updateTimerVisuals();
+      tick();
+      setInterval(tick, 1000);
+    })();
+  </script>
+  <script>
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
